@@ -5,6 +5,8 @@ import java.util.List;
 import java.util.Map;
 import java.util.concurrent.CopyOnWriteArrayList;
 import net.client.ClientConfig;
+import net.client.replay.session.ReplayClock;
+import net.client.replay.ReplayClient;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.entity.LivingEntity;
 
@@ -26,9 +28,18 @@ public final class AfterimageHandler {
    }
 
    public static void addAfterimage(LivingEntity entity) {
+      // 后台导出期间实时世界还在 tick；这时玩家打人产生的残影不该混进回放
+      // 帧里。捕获帧本身会把 replayCaptureActive 置为 true，因此正常回放实体
+      // 仍可进入残影列表。
+      if (ReplayClient.getRenderManager() != null
+            && ReplayClient.getRenderManager().isActive()
+            && ReplayClient.getRenderManager().isBackgroundRendering()
+            && !ReplayClient.isReplayCaptureActive()) {
+         return;
+      }
       if (entity != null && !entity.removed) {
          int id = entity.getEntityId();
-         long now = System.currentTimeMillis();
+         long now = ReplayClock.nowMillis();
          Long previous = LAST_ADD.get(id);
          if (previous == null || now - previous >= 50L) {
             LAST_ADD.put(id, now);
@@ -60,12 +71,18 @@ public final class AfterimageHandler {
    }
 
    public static void onRenderWorld(float partialTicks) {
+      if (ReplayClient.getRenderManager() != null
+            && ReplayClient.getRenderManager().isActive()
+            && ReplayClient.getRenderManager().isBackgroundRendering()
+            && !ReplayClient.isReplayCaptureActive()) {
+         return;
+      }
       if (ClientConfig.afterimage && !LIST.isEmpty()) {
          MinecraftClient mc = MinecraftClient.getInstance();
          if (mc != null && mc.world != null && mc.getCameraEntity() != null) {
             try {
                AfterimageRenderer.renderAll(LIST, partialTicks);
-            } catch (Exception var3) {
+            } catch (Throwable var3) {
                ClientLog.error("残影渲染异常", var3);
             }
 

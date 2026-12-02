@@ -92,6 +92,26 @@ public class ParticleManagerMixin {
       }
    }
 
+   /**
+    * 在方法真正返回粒子后记录。放在 RETURN 而不是 HEAD，是为了跳过被隐藏开关
+    * 取消的粒子，也记录由倍率逻辑额外生成的粒子。回放导出时粒子表会按时间轴重建。
+    */
+   @Inject(
+      method = {"addParticle(IDDDDDD[I)Lnet/minecraft/client/particle/Particle;"},
+      at = {@At("RETURN")}
+   )
+   private void client$recordParticle(
+      int id, double x, double y, double z, double vx, double vy, double vz, int[] args,
+      CallbackInfoReturnable<Particle> cir
+   ) {
+      if (cir.getReturnValue() != null) {
+         net.client.replay.record.RecordingManager manager = net.client.replay.ReplayClient.getRecordingManager();
+         if (manager != null) {
+            manager.onParticle(id, x, y, z, vx, vy, vz, args);
+         }
+      }
+   }
+
    @Inject(
       method = {"addParticle(IDDDDDD[I)Lnet/minecraft/client/particle/Particle;"},
       at = {@At("HEAD")},

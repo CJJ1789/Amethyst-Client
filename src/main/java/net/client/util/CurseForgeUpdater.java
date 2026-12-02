@@ -30,6 +30,9 @@ public final class CurseForgeUpdater {
    }
 
    public static void checkAll(List<String> modIds, Map<String, String> names, Map<String, String> versions) {
+      if (modIds == null || modIds.isEmpty() || names == null || versions == null) {
+         return;
+      }
       if (!started) {
          started = true;
          final ArrayList<String> ids = new ArrayList<>(modIds);

@@ -52,6 +52,7 @@ public abstract class EntityRendererMixin<T extends Entity> {
                GlStateManager.blendFuncSeparate(770, 771, 1, 0);
                GlStateManager.disableTexture();
                int half = tr.getStringWidth(text) / 2;
+               // 1.0.3_28：名字标签不再套 Soar 面板，恢复原来由「名字背景色」控制的底板。
                Tessellator tess = Tessellator.getInstance();
                BufferBuilder buf = tess.getBuffer();
                buf.begin(7, VertexFormats.POSITION_COLOR);

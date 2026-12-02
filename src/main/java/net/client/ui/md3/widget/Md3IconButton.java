@@ -1,6 +1,7 @@
 package net.client.ui.md3.widget;
 
 import net.client.ui.md3.render.Md3Canvas;
+import net.client.ui.md3.theme.Md3Colors;
 import net.client.ui.md3.theme.Md3Theme;
 
 /** M3 icon button: standard / filled / tonal / outlined. */
@@ -47,8 +48,18 @@ public class Md3IconButton extends Md3Widget {
             c.roundRect(x, y, w, h, w / 2f, disabledBase);
             content = Md3Paint.disabledContent(t.colors.onSurface);
         } else {
-            int painted = Md3Paint.container(base, content, hoverAnim.get(), pressAnim.get());
-            c.roundRect(x, y, w, h, w / 2f, painted);
+            boolean gradientFill = t.gradient && (variant == Variant.FILLED || selected);
+            if (gradientFill) {
+                c.gradientRoundRect(x, y, w, h, w / 2f, t.accent1, t.accent2);
+                float layerOpacity = Math.max(hoverAnim.get() * 0.08f, pressAnim.get() * 0.12f);
+                if (layerOpacity > 0f) {
+                    c.roundRect(x, y, w, h, w / 2f,
+                            Md3Colors.alpha(t.colors.onPrimary, layerOpacity));
+                }
+            } else {
+                int painted = Md3Paint.container(base, content, hoverAnim.get(), pressAnim.get());
+                c.roundRect(x, y, w, h, w / 2f, painted);
+            }
             if (variant == Variant.OUTLINED && !selected) {
                 c.strokeRoundRect(x, y, w, h, w / 2f, 1f, t.colors.outline);
             }

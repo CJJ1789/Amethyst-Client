@@ -27,7 +27,7 @@ public class ReplayConfig {
     public int defaultWidth = 1280;
     public int defaultHeight = 720;
 
-    /** ffmpeg | png | mjpeg。 */
+    /** ffmpeg | png。1.0.3 起删除纯 Java MJPEG/AVI 导出。 */
     public String encoder = "ffmpeg";
 
     /** 留空表示自动探测；PojavLauncher 上可以指向 FFmpeg 插件里的可执行文件。 */
@@ -80,20 +80,39 @@ public class ReplayConfig {
         File dir = new File(ReplayClient.gameDir(), "config");
         file = new File(dir, "client-replay.json");
         ReplayConfig config = new ReplayConfig();
+        boolean readFailed = false;
         if (file.isFile()) {
             try (Reader reader = new InputStreamReader(new FileInputStream(file), StandardCharsets.UTF_8)) {
                 ReplayConfig loaded = GSON.fromJson(reader, ReplayConfig.class);
                 if (loaded != null) {
                     config = loaded;
+                } else {
+                    throw new java.io.IOException("回放配置内容为空");
                 }
             } catch (Throwable t) {
-                ReplayClient.LOGGER.warn("无法读取回放配置，使用默认值", t);
+                readFailed = true;
+                ReplayClient.LOGGER.warn("无法读取回放配置，保留原文件并本次使用默认值", t);
+                backupCorrupt();
                 config = new ReplayConfig();
             }
         }
         config.sanitize();
-        config.save();
+        // 读失败时绝不能把默认值写回去覆盖用户原配置；只有文件不存在或读取成功才保存。
+        if (!readFailed) {
+            config.save();
+        }
         return config;
+    }
+
+    private static void backupCorrupt() {
+        if (file == null || !file.isFile()) return;
+        File backup = new File(file.getParentFile(), file.getName() + ".corrupt-" + System.currentTimeMillis());
+        try {
+            Files.copy(file.toPath(), backup.toPath(), StandardCopyOption.REPLACE_EXISTING);
+            ReplayClient.LOGGER.warn("损坏的回放配置已备份到 {}", backup.getName());
+        } catch (Throwable t) {
+            ReplayClient.LOGGER.warn("备份损坏的回放配置失败", t);
+        }
     }
 
     public void sanitize() {
@@ -146,14 +165,14 @@ public class ReplayConfig {
 
     public static String normalizeEncoder(String value) {
         String v = value == null ? "ffmpeg" : value.trim().toLowerCase(java.util.Locale.ROOT);
-        if ("avi".equals(v) || "mjpeg-avi".equals(v)) v = "mjpeg";
-        if (!"ffmpeg".equals(v) && !"png".equals(v) && !"mjpeg".equals(v)) v = "ffmpeg";
+        // 1.0.3：旧的 mjpeg / avi 配置统一迁到 ffmpeg；没有 ffmpeg 时由提示页让用户改用 PNG。
+        if ("avi".equals(v) || "mjpeg-avi".equals(v) || "mjpeg".equals(v)) v = "ffmpeg";
+        if (!"ffmpeg".equals(v) && !"png".equals(v)) v = "ffmpeg";
         return v;
     }
 
     public static String nextEncoder(String current) {
         if ("ffmpeg".equals(current)) return "png";
-        if ("png".equals(current)) return "mjpeg";
         return "ffmpeg";
     }
 

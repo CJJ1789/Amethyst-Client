@@ -4,10 +4,24 @@ package net.client.ui.md3.theme;
 public final class Md3Theme {
     public final Md3ColorScheme colors;
     public final boolean dark;
+    /**
+     * 1.0.3_26：Soar 渐变主色。gradient=true 时 accent1→accent2 做线性渐变，
+     * 关掉时两者都等于 colors.primary（退回原来的单色方案）。
+     */
+    public final int accent1;
+    public final int accent2;
+    public final boolean gradient;
 
     public Md3Theme(Md3ColorScheme colors, boolean dark) {
+        this(colors, dark, colors.primary, colors.primary, false);
+    }
+
+    public Md3Theme(Md3ColorScheme colors, boolean dark, int accent1, int accent2, boolean gradient) {
         this.colors = colors;
         this.dark = dark;
+        this.accent1 = accent1;
+        this.accent2 = accent2;
+        this.gradient = gradient;
     }
 
     public static Md3Theme light() {
@@ -19,7 +33,7 @@ public final class Md3Theme {
     }
 
     public Md3Theme withScheme(Md3ColorScheme scheme) {
-        return new Md3Theme(scheme, dark);
+        return new Md3Theme(scheme, dark, accent1, accent2, gradient);
     }
 
     /* ---- shape tokens (dp) ---- */

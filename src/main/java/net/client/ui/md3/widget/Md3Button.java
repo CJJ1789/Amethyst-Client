@@ -8,13 +8,15 @@ import net.client.ui.md3.theme.Md3Type;
 /** M3 common button: filled / tonal / elevated / outlined / text. */
 public class Md3Button extends Md3Widget {
     public enum Variant {
-        FILLED, TONAL, ELEVATED, OUTLINED, TEXT
+        FILLED, TONAL, ELEVATED, OUTLINED, TEXT, ERROR
     }
 
     public Variant variant = Variant.FILLED;
     public String label = "Button";
     public String icon;
     public int surface;
+    /** 危险动作：容器用 error 角色，文字/图标用 onError（M3 语义，不额外发明配色）。 */
+    public boolean danger;
     /** 1.0.2_6：标题界面的「玻璃白」样式 —— 半透明白底、自然圆角、白字，不带主题色。 */
     public boolean glassStyle;
     /** 1.0.2_9：纯图标按钮 —— 强制圆形（半径 = 高的一半），标题页右上角那两颗用。 */
@@ -48,7 +50,10 @@ public class Md3Button extends Md3Widget {
 
         int content;
         int base;
-        switch (variant) {
+        if (danger) {
+            base = t.colors.error;
+            content = t.colors.onError;
+        } else switch (variant) {
             case TONAL:
                 base = glassStyle ? Md3Colors.alpha(0xFFFFFF, hoveredFactor() ? 0.56f : 0.44f)
                         : t.colors.secondaryContainer;
@@ -67,6 +72,10 @@ public class Md3Button extends Md3Widget {
                 base = surface != 0 ? surface : t.colors.surface;
                 content = t.colors.primary;
                 break;
+            case ERROR:
+                base = t.colors.error;
+                content = t.colors.onError;
+                break;
             case FILLED:
             default:
                 base = t.colors.primary;
@@ -83,8 +92,19 @@ public class Md3Button extends Md3Widget {
             content = Md3Paint.disabledContent(t.colors.onSurface);
         } else {
             int layerColor = variant == Variant.FILLED ? t.colors.onPrimary : content;
-            int painted = Md3Paint.container(base, layerColor, hoverAnim.get(), pressAnim.get());
-            c.roundRect(x, y, w, h, radiusFor(), painted);
+            if (variant == Variant.FILLED && t.gradient) {
+                // 1.0.3_26：Soar 渐变主色 —— 填充按钮直接铺一对主色，悬停/按下仍按
+                // M3 状态层叠一层 onPrimary。
+                c.gradientRoundRect(x, y, w, h, radiusFor(), t.accent1, t.accent2);
+                float layerOpacity = Math.max(hoverAnim.get() * 0.08f, pressAnim.get() * 0.12f);
+                if (layerOpacity > 0f) {
+                    c.roundRect(x, y, w, h, radiusFor(),
+                            Md3Colors.alpha(t.colors.onPrimary, layerOpacity));
+                }
+            } else {
+                int painted = Md3Paint.container(base, layerColor, hoverAnim.get(), pressAnim.get());
+                c.roundRect(x, y, w, h, radiusFor(), painted);
+            }
             if (variant == Variant.OUTLINED && !glassStyle) {
                 c.strokeRoundRect(x, y, w, h, radiusFor(), 1f, t.colors.outline);
             }
@@ -97,18 +117,11 @@ public class Md3Button extends Md3Widget {
         float group = (icon != null ? iconSize + gap : 0f) + tw;
         float left = x + (w - group) / 2f;
         float cy = y + h / 2f;
-        // 1.0.2_7：玻璃样式是白底白字，和原版按钮一样得压一层浅阴影，否则压在亮背景上糊成一片。
-        if (glassStyle) {
-            int shadow = Md3Colors.alpha(0x000000, 0.30f);
-            if (icon != null) {
-                c.icon(icon, left + 1f, cy - iconSize / 2f + 1f, iconSize, shadow);
-            }
-            if (hasLabel) {
-                // 阴影要用「文字自己的起点」，也就是给图标让位之后的 x；直接用 left 会把
-                // 阴影画到图标位置上，看起来像文字重影。
-                float labelX = left + (icon != null ? iconSize + gap : 0f);
-                Md3Text.leftMiddle(c, label, labelX + 1f, cy + 1f, labelType, shadow);
-            }
+        // 图标保留一层浅阴影保证亮背景可读；文字不再手绘阴影，统一交给
+        // Md3Fonts 的「字体阴影」开关，避免开关打开时叠成两层。
+        if (glassStyle && icon != null) {
+            c.icon(icon, left + 1f, cy - iconSize / 2f + 1f, iconSize,
+                    Md3Colors.alpha(0x000000, 0.30f));
         }
         if (icon != null) {
             c.icon(icon, left, cy - iconSize / 2f, iconSize, content);

@@ -11,6 +11,7 @@ import net.client.replay.render.RenderJob;
 import net.client.replay.util.ReplayPaths;
 import net.client.ui.ClientTheme;
 import net.client.ui.ClientUi;
+import net.client.ui.UiScale;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gui.screen.Screen;
 import org.lwjgl.input.Keyboard;
@@ -22,6 +23,7 @@ import java.util.Locale;
  * 取消保留已渲染部分，关闭回到回放控制台。
  */
 public class ReplayProgressScreen extends Screen {
+    private static final float BTN_H = 34f;
     private final Md3Canvas canvas = new Md3Canvas();
     private final RenderJob job;
 
@@ -55,7 +57,7 @@ public class ReplayProgressScreen extends Screen {
         this.btnW = (this.cw - 44f) / 2f;
         this.btnCancelX = this.cx + 16f;
         this.btnCloseX = this.cx + 16f + this.btnW + 12f;
-        this.btnY = this.cy + this.ch - 40f;
+        this.btnY = this.cy + this.ch - BTN_H - 14f;
         this.lastNanos = 0L;
         this.openFrames = 0;
     }
@@ -68,6 +70,8 @@ public class ReplayProgressScreen extends Screen {
 
     @Override
     public void render(int mx, int my, float tickDelta) {
+       mx = UiScale.mouseX(mx, this.width);
+       my = UiScale.mouseY(my, this.height);
         this.mouseX = mx;
         this.mouseY = my;
         long now = System.nanoTime();
@@ -76,12 +80,10 @@ public class ReplayProgressScreen extends Screen {
         this.openFrames++;
 
         Md3Theme t = ClientTheme.get();
+        ReplayUi.pointer(mx, my, this.mouseDown);
         this.canvas.begin(this.width, this.height);
         ClientUi.backdrop(this.canvas, t, this.width, this.height, MinecraftClient.getInstance().world != null);
-        this.canvas.shadow(this.cx, this.cy, this.cw, this.ch, 24f, 3);
-        this.canvas.roundRect(this.cx, this.cy, this.cw, this.ch, 24f, t.colors.surfaceContainerHigh);
-        this.canvas.strokeRoundRect(this.cx, this.cy, this.cw, this.ch, 24f, 1f,
-                Md3Colors.alpha(t.colors.outlineVariant, 0.4f));
+        ReplayUi.panel(this.canvas, t, this.cx, this.cy, this.cw, this.ch);
 
         int percent = this.job == null ? 0 : this.job.getPercent();
         Md3Text.leftMiddle(this.canvas, "正在导出回放", this.cx + 18f, this.cy + 20f,
@@ -131,12 +133,12 @@ public class ReplayProgressScreen extends Screen {
 
         boolean active = this.running();
         String cancelLabel = active ? "取消并保留" : "已结束";
-        ReplayUi.button(this.canvas, t, this.btnCancelX, this.btnY, this.btnW, 26f,
-                cancelLabel, active ? "stop" : "check", ReplayUi.Style.TONAL, active,
-                ReplayUi.hit(mx, my, this.btnCancelX, this.btnY, this.btnW, 26f), this.mouseDown);
-        ReplayUi.button(this.canvas, t, this.btnCloseX, this.btnY, this.btnW, 26f,
+        ReplayUi.button(this.canvas, t, this.btnCancelX, this.btnY, this.btnW, BTN_H,
+                cancelLabel, active ? "square" : "check", ReplayUi.Style.TONAL, active,
+                ReplayUi.hit(mx, my, this.btnCancelX, this.btnY, this.btnW, BTN_H), this.mouseDown);
+        ReplayUi.button(this.canvas, t, this.btnCloseX, this.btnY, this.btnW, BTN_H,
                 "返回控制台", "arrow_back", ReplayUi.Style.FILLED, !active,
-                ReplayUi.hit(mx, my, this.btnCloseX, this.btnY, this.btnW, 26f), this.mouseDown);
+                ReplayUi.hit(mx, my, this.btnCloseX, this.btnY, this.btnW, BTN_H), this.mouseDown);
 
         if (!this.message.isEmpty()) {
             Md3Text.leftMiddle(this.canvas, ReplayUi.fit(this.canvas, this.message, Md3Type.BODY_SMALL, pw),
@@ -160,7 +162,9 @@ public class ReplayProgressScreen extends Screen {
                 return "回放世界创建失败，请查看日志；与编码器无关。";
             }
             if ("png".equalsIgnoreCase(this.job.getEncoder())) {
-                return "PNG 模式写入失败，请检查 exports 目录权限。";
+                // 1.0.3：不要再把所有 PNG 失败都误报成 exports 权限问题；
+                // 实际原因（例如 ffmpeg 缺少解码器）已经写在 lastError 里。
+                return "PNG 导出失败：" + error;
             }
             return "导出失败：" + error;
         }
@@ -174,23 +178,27 @@ public class ReplayProgressScreen extends Screen {
 
     @Override
     protected void mouseClicked(int mx, int my, int button) {
+       mx = UiScale.mouseX(mx, this.width);
+       my = UiScale.mouseY(my, this.height);
         if (this.openFrames < 3 || button != 0) return;
         this.mouseX = mx;
         this.mouseY = my;
         this.mouseDown = true;
-        if (ReplayUi.hit(mx, my, this.btnCancelX, this.btnY, this.btnW, 26f) && this.running()) {
+        if (ReplayUi.hit(mx, my, this.btnCancelX, this.btnY, this.btnW, BTN_H) && this.running()) {
             ReplayClient.getRenderManager().stop();
             this.message = "已取消导出，已渲染部分会保留。";
             ClientUi.click();
             return;
         }
-        if (ReplayUi.hit(mx, my, this.btnCloseX, this.btnY, this.btnW, 26f) && !this.running()) {
+        if (ReplayUi.hit(mx, my, this.btnCloseX, this.btnY, this.btnW, BTN_H) && !this.running()) {
             this.closeToConsole();
         }
     }
 
     @Override
     protected void mouseReleased(int mx, int my, int button) {
+       mx = UiScale.mouseX(mx, this.width);
+       my = UiScale.mouseY(my, this.height);
         this.mouseDown = false;
         super.mouseReleased(mx, my, button);
     }

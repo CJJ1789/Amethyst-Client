@@ -99,7 +99,7 @@ public final class Md3Font {
             }
             return font;
         } catch (Exception e) {
-            System.err.println("[MD3] font atlas failed: " + type.atlasKey() + " " + e);
+            net.client.Client.LOGGER.warn("[MD3] 字体图集加载失败 {}: {}", type.atlasKey(), e.toString());
             return null;
         }
     }

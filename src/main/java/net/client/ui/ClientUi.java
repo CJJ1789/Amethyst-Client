@@ -16,26 +16,6 @@ public final class ClientUi {
    private ClientUi() {
    }
 
-   /**
-    * 1.0.2_4：接管原版页面（原版 Options / 资源包 / 多人游戏列表 …）时的毛玻璃底。
-    * 这些页面自己没有 MD3 面板，背景是刚画好的全景；这里把整屏再抓一遍做 9 点平均，
-    * 铺一层很淡的磨砂玻璃，观感才跟客户端设置页一致。
-    */
-   public static void glassBackdrop(int w, int h) {
-      if (w <= 0 || h <= 0 || !net.client.ClientConfig.uiOverride) {
-         return;
-      }
-      Md3Canvas c = new Md3Canvas();
-      c.begin(w, h);
-      try {
-         ClientGlass.capture(c);
-         ClientGlass.drawFull(c, 0.75f,
-                 Md3Colors.alpha(0xFFFFFF, ClientTheme.dark() ? 6 : 12), 0xFFFFFF);
-      } finally {
-         c.end();
-      }
-   }
-
    /** Dim or tint the screen behind a client dialog. */
    /** 本帧是否已经铺过全景底（由 panoramaLayer 置位，backdrop 消费）。 */
    private static boolean panoramaPending;
@@ -71,21 +51,34 @@ public final class ClientUi {
          // 1.0.2_2：菜单背景和标题界面共用同一层——都是那套全景动画。
          // 全景本身由 panoramaLayer() 在 canvas.begin() 之前就画好了（那会儿 GL 状态归 MC 管，
           // 混进 canvas 的绘制流程里会把投影矩阵弄乱、整块面板都画不出来），
-         // 这里只补一层按主题的压色，保证面板上的文字仍然清楚。
+          // 这里只补一层按主题的压色，保证面板上的文字仍然清楚。
          panoramaPending = false;
          // 标题页不经过这里（TitleScreen 自己画背景），所以这层压暗只作用于「设置页」等
          // 面板类菜单；1.0.2_6 去掉的是主菜单背景上的滤镜，这里保持原样以保证可读性。
-         c.fill(0f, 0f, w, h, Md3Colors.alpha(t.colors.surface,
+         fillFull(c, w, h, Md3Colors.alpha(t.colors.surface,
                  ClientTheme.dark() ? 0.42f : 0.24f));
       } else if (inWorld) {
          // 世界内、但不是客户端设置页：背景交给 Blur 的 shader 管道，MD3 层不再额外压暗。
       } else {
-         c.fill(0f, 0f, w, h, t.colors.surface);
+         fillFull(c, w, h, t.colors.surface);
          c.glow(w * 0.15f - 160f, -150f, 480f, 360f,
                  Md3Colors.alpha(t.colors.primary, ClientTheme.dark() ? 0.16f : 0.09f));
          c.glow(w * 0.82f - 160f, h - 220f, 420f, 340f,
                  Md3Colors.alpha(t.colors.secondary, ClientTheme.dark() ? 0.12f : 0.07f));
       }
+   }
+
+   /** 1.0.3：UI 缩放只缩内容，底色仍铺满整屏，避免小倍率时四周露出一圈游戏画面。 */
+   private static void fillFull(Md3Canvas c, int w, int h, int argb) {
+      float s = c.uiScale;
+      if (s <= 0f || s == 1f) {
+         c.fill(0f, 0f, w, h, argb);
+         return;
+      }
+      float cx = w / 2f;
+      float cy = h / 2f;
+      // 反向扩大绘制矩形，经过 canvas 的中心缩放后正好覆盖 0..w / 0..h。
+      c.fill(cx - cx / s, cy - cy / s, w / s, h / s, argb);
    }
 
    public static void click() {

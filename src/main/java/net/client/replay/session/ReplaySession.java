@@ -4,6 +4,9 @@ import net.client.replay.ReplayClient;
 import net.client.replay.record.EntitySnapshot;
 import net.client.replay.record.PacketCodec;
 import net.client.replay.record.SnapshotSample;
+import net.client.replay.record.ParticleEventRecord;
+import net.client.util.OldBlockHitSwing;
+import net.client.util.AfterimageHandler;
 import net.client.mixin.ReplayClientPlayNetworkHandlerAccessor;
 import java.io.IOException;
 import java.util.HashMap;
@@ -16,6 +19,7 @@ import net.minecraft.text.LiteralText;
 import net.minecraft.network.packet.s2c.play.CloseScreenS2CPacket;
 import net.minecraft.network.packet.s2c.play.OpenScreenS2CPacket;
 import net.minecraft.network.packet.s2c.play.GameJoinS2CPacket;
+import net.minecraft.network.packet.s2c.play.ParticleS2CPacket;
 import net.minecraft.client.gui.screen.Screen;
 import net.minecraft.client.network.ClientPlayerInteractionManager;
 import net.minecraft.client.world.ClientWorld;
@@ -49,6 +53,12 @@ public final class ReplaySession implements AutoCloseable {
     private int soundIndex;
     private long soundCursorNanos;
     private boolean soundEventsLoaded;
+
+    // ---- recorded client particle events (foreground + background) ---------
+    private List<ParticleEventRecord> particleEvents;
+    private int particleIndex;
+    private long particleCursorNanos;
+    private long particleTickCursorNanos;
 
     // ---- background (dual-world) rendering state -------------------------
     private boolean background;
@@ -101,6 +111,7 @@ public final class ReplaySession implements AutoCloseable {
         client.player = null;
         replayWorldReady = false;
 
+        ReplayClock.clear();
         connection = new ReplayClientConnection();
         handler = new net.minecraft.client.network.ClientPlayNetworkHandler(client, null, connection, client.getSession().getProfile());
         connection.setPacketListener(handler);
@@ -113,7 +124,9 @@ public final class ReplaySession implements AutoCloseable {
         packetIndex = 0;
         currentTime = 0L;
         baseStates.clear();
+        AfterimageHandler.clearAll();
         loadSoundEvents(startTimeNanos);
+        loadParticleEvents(startTimeNanos);
         try {
             // Some recordings place the join packet slightly after the first
             // chunk timestamp. Apply it explicitly first, so the world exists
@@ -151,6 +164,8 @@ public final class ReplaySession implements AutoCloseable {
         }
         captureLiveState();
         background = true;
+        ReplayClock.clear();
+        AfterimageHandler.clearAll();
         // Loading the replay applies PlaySound packets before the first render
         // frame; suppress them so they do not leak into the live world mix.
         ReplayClient.setReplayCaptureActive(true);
@@ -161,6 +176,7 @@ public final class ReplaySession implements AutoCloseable {
         packetIndex = 0;
         currentTime = 0L;
         baseStates.clear();
+        loadParticleEvents(startTimeNanos);
         try {
             applyFirstJoin(startTimeNanos);
             advanceTo(startTimeNanos);
@@ -261,6 +277,8 @@ public final class ReplaySession implements AutoCloseable {
         replayInteraction = null;
         replayParticles = null;
         replayWorldReady = false;
+        ReplayClock.clear();
+        AfterimageHandler.clearAll();
         restoreLiveState();
         ReplayClient.setReplayCaptureActive(false);
         backgroundFrame = false;
@@ -429,7 +447,9 @@ public final class ReplaySession implements AutoCloseable {
         baseStates.clear();
         cachedA = -1;
         cachedB = -1;
+        AfterimageHandler.clearAll();
         loadSoundEvents(timeNanos);
+        loadParticleEvents(timeNanos);
         if (cameraController != null) cameraController.resetForWorld();
         // Rebuild the world explicitly before replaying packets; starting at
         // a chunk/entity packet on some streams otherwise leaves client.world
@@ -441,6 +461,8 @@ public final class ReplaySession implements AutoCloseable {
 
     public void advanceTo(long timeNanos) {
         if (closed) return;
+        if (timeNanos < 0L) timeNanos = 0L;
+        ReplayClock.setTime(timeNanos);
         int count = reader.getPacketCount();
         if (packetIndex < count && reader.packet(packetIndex).timeNanos <= timeNanos) {
             // Packet handlers must see packet-space positions, not the visual
@@ -464,7 +486,11 @@ public final class ReplaySession implements AutoCloseable {
             captureBaseStates();
         }
         applySnapshots(timeNanos);
+        applyParticlesTo(timeNanos);
+        tickReplayParticles(timeNanos);
         currentTime = timeNanos;
+        // 防砍/格挡挥刀在回放中没有真实右键和准星，必须由回放状态主动续动画。
+        if (client.player != null) OldBlockHitSwing.keepAlive(client, true);
         playSoundsTo(timeNanos);
         if (cameraController != null) cameraController.update(timeNanos / 1.0e9D);
         if (cameraController != null) cameraController.syncFirstPersonHand();
@@ -486,6 +512,11 @@ public final class ReplaySession implements AutoCloseable {
         // and the editor appears to be dead.  Replay only needs the world and
         // entities, not an interactive GUI.
         if (packet instanceof net.minecraft.network.packet.s2c.play.OpenScreenS2CPacket || packet instanceof net.minecraft.network.packet.s2c.play.CloseScreenS2CPacket) {
+            return;
+        }
+        // 新录制把粒子在 ParticleManager 层单独记成 events；如果再执行原来的
+        // ParticleS2CPacket，同一颗粒子会生成两次。旧回放没有事件表，仍走原包。
+        if (packet instanceof ParticleS2CPacket && particleEvents != null && !particleEvents.isEmpty()) {
             return;
         }
         ((net.minecraft.network.Packet) packet).apply(handler);
@@ -658,6 +689,94 @@ public final class ReplaySession implements AutoCloseable {
     }
 
     /**
+     * Loads client-generated particle events. Unlike sounds these are also
+     * needed during background export, so the replay world gets the same
+     * particles the player saw while recording.
+     */
+    private void loadParticleEvents(long startTimeNanos) {
+        particleIndex = 0;
+        particleCursorNanos = startTimeNanos;
+        particleTickCursorNanos = startTimeNanos;
+        particleEvents = reader.hasParticleEvents() ? reader.readParticleEvents()
+                : java.util.Collections.<ParticleEventRecord>emptyList();
+        if (particleEvents == null) {
+            particleEvents = java.util.Collections.emptyList();
+            return;
+        }
+        while (particleIndex < particleEvents.size()
+                && particleEvents.get(particleIndex).timeNanos <= startTimeNanos) {
+            particleIndex++;
+        }
+    }
+
+    /** Replays particle spawn events that fall between the previous frame and now. */
+    private void applyParticlesTo(long timeNanos) {
+        if (particleEvents == null || particleEvents.isEmpty() || client.particleManager == null) return;
+        if (timeNanos < particleCursorNanos) {
+            particleIndex = 0;
+            while (particleIndex < particleEvents.size()
+                    && particleEvents.get(particleIndex).timeNanos <= timeNanos) {
+                particleIndex++;
+            }
+            particleCursorNanos = timeNanos;
+            return;
+        }
+        if (timeNanos - particleCursorNanos > 400000000L) {
+            // Loading hitch or a big scrub: don't fire a burst of stale particles.
+            while (particleIndex < particleEvents.size()
+                    && particleEvents.get(particleIndex).timeNanos <= timeNanos) {
+                particleIndex++;
+            }
+            particleCursorNanos = timeNanos;
+            return;
+        }
+        boolean oldBypass = net.client.util.CustomParticles.bypass;
+        try {
+            // 录制时已经应用过倍率/隐藏规则，回放只还原最终粒子；否则 CRIT
+            // 事件会在回放里再被倍率逻辑放大一遍。
+            net.client.util.CustomParticles.bypass = true;
+            while (particleIndex < particleEvents.size()) {
+                ParticleEventRecord event = particleEvents.get(particleIndex);
+                if (event.timeNanos > timeNanos) break;
+                particleIndex++;
+                try {
+                    client.particleManager.addParticle(event.id, event.x, event.y, event.z,
+                            event.velocityX, event.velocityY, event.velocityZ,
+                            event.args == null ? new int[0] : event.args);
+                } catch (Throwable ignored) {
+                }
+            }
+        } finally {
+            net.client.util.CustomParticles.bypass = oldBypass;
+        }
+        particleCursorNanos = timeNanos;
+    }
+
+    /**
+     * Background export does not run MinecraftClient#tick while the replay
+     * world is installed, so ParticleManager would otherwise never age. Step it
+     * on the replay timeline (20 ticks/second) rather than real time.
+     */
+    private void tickReplayParticles(long timeNanos) {
+        if (!background || !backgroundFrame || replayParticles == null) return;
+        if (particleTickCursorNanos <= 0L) {
+            particleTickCursorNanos = timeNanos;
+            return;
+        }
+        long delta = timeNanos - particleTickCursorNanos;
+        if (delta < 50000000L) return;
+        int ticks = (int) Math.min(40L, delta / 50000000L);
+        for (int i = 0; i < ticks; i++) {
+            try {
+                replayParticles.tick();
+            } catch (Throwable ignored) {
+                break;
+            }
+        }
+        particleTickCursorNanos += ticks * 50000000L;
+    }
+
+    /**
      * Loads the recorded sound events and moves the cursor to the start time.
      * Background exports silently mix their own audio track, so they never
      * load (and never play) sound events.
@@ -734,7 +853,12 @@ public final class ReplaySession implements AutoCloseable {
     public void close() {
         if (closed) return;
         closed = true;
+        ReplayClock.clear();
+        AfterimageHandler.clearAll();
         ReplayLocalSkin.clear();
+        if (ReplayHud.isHidden()) {
+            ReplayHud.set(client, false);
+        }
         if (background && !backgroundFrame && !isLiveStateCurrent()) {
             // The player left or changed worlds while a background job was
             // running.  Never restore the stale saved world over the new one.

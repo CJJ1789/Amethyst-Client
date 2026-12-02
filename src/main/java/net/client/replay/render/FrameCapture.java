@@ -71,11 +71,10 @@ public final class FrameCapture implements AutoCloseable {
         try {
             client.width = width;
             client.height = height;
-            // 手和 HUD 都要进画面：F1 那种「隐藏手臂」不能带进导出。
-            renderer.client$setRenderHand(true);
-            if (client.options != null) {
-                client.options.hudHidden = false;
-            }
+            // 导出跟随回放里按 F1 的选择：F1 之后手臂、物品栏和 HUD 都不进画面，
+            // 再按一次恢复；没按过 F1 时保持原来的「手和 HUD 都要进画面」。
+            boolean hudHidden = client.options != null && client.options.hudHidden;
+            renderer.client$setRenderHand(!hudHidden);
             if (oldScissor) {
                 GL11.glDisable(GL11.GL_SCISSOR_TEST);
             }
@@ -91,7 +90,7 @@ public final class FrameCapture implements AutoCloseable {
             client.gameRenderer.renderWorld(partialTicks, chunkDeadline);
 
             // 物品栏 / 血量 / 准星等 HUD 不属于 renderWorld，要按导出分辨率单独画一次。
-            if (client.inGameHud != null && (ReplayClient.getConfig() == null || ReplayClient.getConfig().showHud)) {
+            if (!hudHidden && client.inGameHud != null && (ReplayClient.getConfig() == null || ReplayClient.getConfig().showHud)) {
                 // 用一个按导出分辨率构造的 Window，HUD 的 GUI 缩放才会跟着实际尺寸走，
                 // 而不是拿屏幕的 GUI 尺寸拉伸。聊天框在回放导出里不想要，临时关掉。
                 if (hudWindow == null) {

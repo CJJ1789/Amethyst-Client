@@ -1,7 +1,7 @@
 package net.client.settings;
 
 /**
- * 仅编译期存在的空壳类：对齐 Amethyst Client 1.0.2_24 的 SettingsValues 静态方法签名。
+ * 仅编译期存在的空壳类：对齐 Amethyst Client 1.0.3 的 SettingsValues 静态方法签名。
  * 不参与运行，也不会打进 jar。
  */
 public class SettingsValues {

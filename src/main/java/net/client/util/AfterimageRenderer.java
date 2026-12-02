@@ -2,6 +2,7 @@ package net.client.util;
 
 import com.mojang.blaze3d.platform.GlStateManager;
 import java.nio.ByteBuffer;
+import java.nio.FloatBuffer;
 import java.util.List;
 import net.client.ClientConfig;
 import net.client.mixin.LivingEntityRendererScaleAccessor;
@@ -51,7 +52,7 @@ public final class AfterimageRenderer {
                            if (model != null) {
                               try {
                                  drawGhost(ghost, entity, model, livingRenderer, cam, partialTicks, alpha, core, shells, red, green, blue);
-                              } catch (Exception var20) {
+                              } catch (Throwable var20) {
                                  ClientLog.error("单张残影渲染异常", var20);
                               }
                            }
@@ -194,6 +195,9 @@ public final class AfterimageRenderer {
       private final int cullFace;
       private final boolean depthMask;
       private final boolean[] colorMask;
+      private final boolean colorLogic;
+      private final int shadeModel;
+      private final float[] currentColor;
 
       private GlStateSnapshot(
          boolean texture,
@@ -208,7 +212,10 @@ public final class AfterimageRenderer {
          int blendDst,
          int cullFace,
          boolean depthMask,
-         boolean[] colorMask
+         boolean[] colorMask,
+         boolean colorLogic,
+         int shadeModel,
+         float[] currentColor
       ) {
          this.texture = texture;
          this.lighting = lighting;
@@ -223,6 +230,9 @@ public final class AfterimageRenderer {
          this.cullFace = cullFace;
          this.depthMask = depthMask;
          this.colorMask = colorMask;
+         this.colorLogic = colorLogic;
+         this.shadeModel = shadeModel;
+         this.currentColor = currentColor;
       }
 
       static AfterimageRenderer.GlStateSnapshot capture() {
@@ -232,6 +242,13 @@ public final class AfterimageRenderer {
 
          for (int i = 0; i < 4; i++) {
             mask[i] = maskBuffer.get(i) != 0;
+         }
+
+         FloatBuffer colorBuffer = ByteBuffer.allocateDirect(16).asFloatBuffer();
+         GL11.glGetFloat(2816, colorBuffer);
+         float[] color = new float[]{1.0F, 1.0F, 1.0F, 1.0F};
+         for (int i = 0; i < 4; i++) {
+            color[i] = colorBuffer.get(i);
          }
 
          return new AfterimageRenderer.GlStateSnapshot(
@@ -247,7 +264,10 @@ public final class AfterimageRenderer {
             GL11.glGetInteger(3040),
             GL11.glGetInteger(2885),
             GL11.glGetBoolean(2930),
-            mask
+            mask,
+            GL11.glIsEnabled(3058),
+            GL11.glGetInteger(2820),
+            color
          );
       }
 
@@ -298,6 +318,14 @@ public final class AfterimageRenderer {
          } else {
             GlStateManager.disableDepthTest();
          }
+
+         if (this.colorLogic) {
+            GlStateManager.enableColorLogic();
+         } else {
+            GlStateManager.disableColorLogic();
+         }
+         GlStateManager.shadeModel(this.shadeModel);
+         GlStateManager.color(this.currentColor[0], this.currentColor[1], this.currentColor[2], this.currentColor[3]);
       }
    }
 }

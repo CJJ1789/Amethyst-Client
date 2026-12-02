@@ -1,5 +1,7 @@
 package net.client.ui.md3.render;
 
+import net.client.ClientConfig;
+import net.client.ui.UiScale;
 import net.client.ui.md3.theme.Md3Colors;
 import net.client.ui.md3.theme.Md3Type;
 import com.mojang.blaze3d.platform.GlStateManager;
@@ -29,6 +31,8 @@ public final class Md3Canvas {
     public int height;
     public int scale = 1;
     public float pixelScale = 1f;
+    /** 1.0.3：整页 MD3 界面的窗口缩放；HUD / 世界文字始终为 1。 */
+    public float uiScale = 1f;
     /** GUI 文字可以吸附物理像素；世界空间文字（名牌、告示牌）不能吸附。 */
     public boolean pixelSnap = true;
     private int framebufferHeight;
@@ -45,9 +49,19 @@ public final class Md3Canvas {
     private boolean prevTexture;
     private boolean prevScissor;
     private int prevTextureId;
+    /** 1.0.3：UI 渐变靠顶点色插值，进入画布前必须把 ShadeModel 归位。 */
+    private int prevShade;
 
     public void begin(int width, int height) {
-        beginState(width, height, true);
+        beginState(width, height, true, true);
+    }
+
+    /**
+     * 1.0.3：HUD / 热键栏专用，不跟随客户端 UI 窗口倍率。
+     * 即使菜单正开着（ScreenRenderFlag 处于激活状态），热键栏也保持原尺寸。
+     */
+    public void beginNoScale(int width, int height) {
+        beginState(width, height, true, false);
     }
 
     /**
@@ -56,13 +70,14 @@ public final class Md3Canvas {
      * projection would move glyphs away from the entity.
      */
     public void beginPreserve(int width, int height) {
-        beginState(width, height, false);
+        beginState(width, height, false, false);
     }
 
-    private void beginState(int width, int height, boolean guiMatrix) {
+    private void beginState(int width, int height, boolean guiMatrix, boolean applyUiScale) {
         this.width = width;
         this.height = height;
         this.pixelScale = width > 0 ? Display.getWidth() / (float) width : 1f;
+        this.uiScale = guiMatrix && applyUiScale ? UiScale.factor() : 1f;
         this.scale = Math.max(1, Math.round(pixelScale));
         this.pixelSnap = true;
         this.framebufferHeight = Display.getHeight();
@@ -81,6 +96,7 @@ public final class Md3Canvas {
         this.prevTexture = GL11.glIsEnabled(GL11.GL_TEXTURE_2D);
         this.prevScissor = GL11.glIsEnabled(GL11.GL_SCISSOR_TEST);
         this.prevTextureId = GL11.glGetInteger(GL11.GL_TEXTURE_BINDING_2D);
+        this.prevShade = GL11.glGetInteger(GL11.GL_SHADE_MODEL);
 
         if (guiMatrix) {
             GlStateManager.disableDepthTest();
@@ -99,6 +115,11 @@ public final class Md3Canvas {
         GlStateManager.color(1f, 1f, 1f, 1f);
         GlStateManager.enableTexture();
         GL11.glDisable(GL11.GL_SCISSOR_TEST);
+        // Zink / Mesa 上世界渲染会把 GL_SHADE_MODEL 留在 GL_FLAT，Krypton（GLES）
+        // 的固定管线不认这个状态所以看不出来。渐变是逐顶点给色的四边形，FLAT
+        // 下两个三角形各取一个顶点色，于是主题色就变成「一块紫一块绿」的方块。
+        // 这里进入画布强制 SMOOTH，退出时还原调用方原本的状态。
+        GlStateManager.shadeModel(GL11.GL_SMOOTH);
 
         textureOn = true;
         boundTexture = -1;
@@ -113,6 +134,12 @@ public final class Md3Canvas {
             GlStateManager.pushMatrix();
             GlStateManager.loadIdentity();
             GlStateManager.translate(0f, 0f, -2000f);
+            // 1.0.3：整页 MD3 界面绕屏幕中心整体缩放；Scissor 同步变换。
+            if (uiScale != 1f) {
+                GlStateManager.translate(width / 2f, height / 2f, 0f);
+                GlStateManager.scale(uiScale, uiScale, 1f);
+                GlStateManager.translate(-width / 2f, -height / 2f, 0f);
+            }
         }
     }
 
@@ -168,6 +195,7 @@ public final class Md3Canvas {
         if (this.prevTextureId > 0) GlStateManager.bindTexture(this.prevTextureId);
         if (this.prevScissor) GL11.glEnable(GL11.GL_SCISSOR_TEST);
         else GL11.glDisable(GL11.GL_SCISSOR_TEST);
+        GlStateManager.shadeModel(this.prevShade);
         textureOn = this.prevTexture;
         boundTexture = this.prevTextureId;
     }
@@ -393,6 +421,147 @@ public final class Md3Canvas {
         }
     }
 
+    /* ------------------------------------------------------------------ */
+    /* Soar gradient primitives (1.0.3_26)                                */
+    /* ------------------------------------------------------------------ */
+
+    /**
+     * Soar 的渐变不是固定轴向：它以每个面板的中心为圆心，按
+     * {@code (System.currentTimeMillis() % 3600) / 570} 的角度缓慢旋转。
+     * 这里照搬同一套参数，保证「渐变调色」观感和 Soar 一致。
+     */
+    private float gX0, gY0, gVX, gVY, gLenSq;
+    private int gC1, gC2;
+
+    private void beginGradient(float x, float y, float w, float h, int c1, int c2) {
+        float tick = (System.currentTimeMillis() % 3600L) / 570f;
+        float max = Math.max(w, h);
+        float cos = (float) Math.cos(tick);
+        float sin = (float) Math.sin(tick);
+        // 完全照抄 Soar：起点 = 中心 - (max/2, (max+2)/2) 的旋转分量，
+        // 终点同理取正值（Soar 的 y 轴用了 max+2，这里保持一致）。
+        this.gX0 = x + w / 2f - (max / 2f) * cos;
+        this.gY0 = y + h / 2f - ((max + 2f) / 2f) * sin;
+        this.gVX = max * cos;
+        this.gVY = (max + 2f) * sin;
+        this.gLenSq = Math.max(0.0001f, gVX * gVX + gVY * gVY);
+        this.gC1 = c1;
+        this.gC2 = c2;
+    }
+
+    /** 线性渐变在某点的颜色：t=0 是 color1，t=1 是 color2。 */
+    private int gradColor(float px, float py) {
+        float t = (((px - gX0) * gVX + (py - gY0) * gVY) / gLenSq);
+        if (t < 0f) t = 0f;
+        if (t > 1f) t = 1f;
+        return Md3Colors.lerp(gC1, gC2, t);
+    }
+
+    private void gradVertex(float px, float py, float u, float v) {
+        int argb = gradColor(px, py);
+        GlStateManager.color(Md3Colors.r(argb) / 255f, Md3Colors.g(argb) / 255f,
+                Md3Colors.b(argb) / 255f, Md3Colors.a(argb) / 255f);
+        GL11.glTexCoord2f(u, v);
+        GL11.glVertex2f(px, py);
+    }
+
+    /** 一条带渐变的四边形；纹理已由调用方绑定。 */
+    private void gradQuad(float x0, float y0, float x1, float y1,
+                          float u0, float v0, float u1, float v1) {
+        GL11.glBegin(GL11.GL_QUADS);
+        gradVertex(x0, y0, u0, v0);
+        gradVertex(x1, y0, u1, v0);
+        gradVertex(x1, y1, u1, v1);
+        gradVertex(x0, y1, u0, v1);
+        GL11.glEnd();
+    }
+
+    private void gradImage(int textureId, float x0, float y0, float x1, float y1,
+                           float u0, float v0, float u1, float v1) {
+        texture(textureId);
+        gradQuad(x0, y0, x1, y1, u0, v0, u1, v1);
+    }
+
+    private void endGradient() {
+        // 顶点色绕过了 color() 的缓存，下一次单色绘制必须强制重设。
+        currentColor = 0x7FFFFFFF;
+    }
+
+    /** Soar 的 drawGradientRoundedRect：圆角形内铺一对主色的旋转线性渐变。 */
+    public void gradientRoundRect(float x, float y, float w, float h, float radius, int color1, int color2) {
+        if (w <= 0f || h <= 0f) return;
+        if (Md3Colors.a(color1) == 0 && Md3Colors.a(color2) == 0) return;
+        beginGradient(x, y, w, h, color1, color2);
+        float r = Math.min(radius, Math.min(w, h) / 2f);
+        if (r < 0.75f) {
+            texture(0);
+            gradQuad(x, y, x + w, y + h, 0f, 0f, 1f, 1f);
+            endGradient();
+            return;
+        }
+        int rpx = Math.max(1, Math.round(r * scale));
+        int tex = Md3Shapes.fillCorner(rpx);
+        texture(0);
+        gradQuad(x + r, y, x + w - r, y + h, 0f, 0f, 1f, 1f);
+        gradQuad(x, y + r, x + r, y + h - r, 0f, 0f, 1f, 1f);
+        gradQuad(x + w - r, y + r, x + w, y + h - r, 0f, 0f, 1f, 1f);
+        // 四个角要像 roundRect() 那样镜像 UV，否则右上/左下会拿到同一块圆弧。
+        gradImage(tex, x, y, x + r, y + r, 0f, 0f, 1f, 1f);
+        gradImage(tex, x + w - r, y, x + w, y + r, 1f, 0f, 0f, 1f);
+        gradImage(tex, x, y + h - r, x + r, y + h, 0f, 1f, 1f, 0f);
+        gradImage(tex, x + w - r, y + h - r, x + w, y + h, 1f, 1f, 0f, 0f);
+        endGradient();
+    }
+
+    /** Soar 的 drawGradientOutlineRoundedRect：一圈带渐变的描边。 */
+    public void gradientStrokeRoundRect(float x, float y, float w, float h, float radius,
+                                        float stroke, int color1, int color2) {
+        if (w <= 0f || h <= 0f) return;
+        if (Md3Colors.a(color1) == 0 && Md3Colors.a(color2) == 0) return;
+        beginGradient(x, y, w, h, color1, color2);
+        float r = Math.min(radius, Math.min(w, h) / 2f);
+        float s = Math.max(stroke, 1f / scale);
+        if (r < 0.75f) {
+            texture(0);
+            gradQuad(x, y, x + w, y + s, 0f, 0f, 1f, 1f);
+            gradQuad(x, y + h - s, x + w, y + h, 0f, 0f, 1f, 1f);
+            gradQuad(x, y + s, x + s, y + h - s, 0f, 0f, 1f, 1f);
+            gradQuad(x + w - s, y + s, x + w, y + h - s, 0f, 0f, 1f, 1f);
+            endGradient();
+            return;
+        }
+        int rpx = Math.max(1, Math.round(r * scale));
+        int spx = Math.max(1, Math.round(s * scale));
+        int tex = Md3Shapes.strokeCorner(rpx, spx);
+        texture(0);
+        gradQuad(x + r, y, x + w - r, y + s, 0f, 0f, 1f, 1f);
+        gradQuad(x + r, y + h - s, x + w - r, y + h, 0f, 0f, 1f, 1f);
+        gradQuad(x, y + r, x + s, y + h - r, 0f, 0f, 1f, 1f);
+        gradQuad(x + w - s, y + r, x + w, y + h - r, 0f, 0f, 1f, 1f);
+        gradImage(tex, x, y, x + r, y + r, 0f, 0f, 1f, 1f);
+        gradImage(tex, x + w - r, y, x + w, y + r, 1f, 0f, 0f, 1f);
+        gradImage(tex, x, y + h - r, x + r, y + h, 0f, 1f, 1f, 0f);
+        gradImage(tex, x + w - r, y + h - r, x + w, y + h, 1f, 1f, 0f, 0f);
+        endGradient();
+    }
+
+    /** Soar 的 drawGradientShadow：10 层由粗到细的渐变描边叠成柔光投影。 */
+    public void gradientShadow(float x, float y, float w, float h, float radius, int color1, int color2) {
+        gradientShadow(x, y, w, h, radius, color1, color2, 1f);
+    }
+
+    /** 同上，mul 控制整体淡入淡出（0~1）。 */
+    public void gradientShadow(float x, float y, float w, float h, float radius,
+                               int color1, int color2, float mul) {
+        int alpha = 1;
+        for (float f = 10f; f > 0f; f--) {
+            gradientStrokeRoundRect(x - f / 2f, y - f / 2f, w + f, h + f, radius + 2f, f,
+                    Md3Colors.alpha(color1, Math.min(255, Math.round(alpha * mul))),
+                    Md3Colors.alpha(color2, Math.min(255, Math.round(alpha * mul))));
+            alpha += 3;
+        }
+    }
+
     public void pushMatrix() {
         GlStateManager.pushMatrix();
     }
@@ -418,6 +587,10 @@ public final class Md3Canvas {
     /* ------------------------------------------------------------------ */
 
     public float text(String text, float x, float yTop, Md3Type type, int color) {
+        // 1.0.3_30：亮色页面使用白字，保留原透明度；配合常开的字体阴影保证可读性。
+        if (ClientConfig.lightTheme) {
+            color = (color & 0xFF000000) | 0xFFFFFF;
+        }
         return Md3Fonts.draw(this, text, x, yTop, type, color);
     }
 
@@ -473,12 +646,24 @@ public final class Md3Canvas {
             return;
         }
         GL11.glEnable(GL11.GL_SCISSOR_TEST);
+        // 1.0.3：Scissor 与 GUI 矩阵使用同一套中心缩放。
+        float s = uiScale;
+        float sx = x;
+        float sy = y;
+        float sw = w;
+        float sh = h;
+        if (s != 1f) {
+            sx = width / 2f + (x - width / 2f) * s;
+            sy = height / 2f + (y - height / 2f) * s;
+            sw = w * s;
+            sh = h * s;
+        }
         // Use the exact design->framebuffer ratio; integer rounding clips the
         // right/bottom edge on fractional GUI scales (e.g. 3.28x).
-        int px = (int) Math.floor(x * pixelScale);
-        int py = (int) Math.floor(framebufferHeight - (y + h) * pixelScale);
-        int pw = (int) Math.ceil(w * pixelScale);
-        int ph = (int) Math.ceil(h * pixelScale);
+        int px = (int) Math.floor(sx * pixelScale);
+        int py = (int) Math.floor(framebufferHeight - (sy + sh) * pixelScale);
+        int pw = (int) Math.ceil(sw * pixelScale);
+        int ph = (int) Math.ceil(sh * pixelScale);
         GL11.glScissor(px, py, pw, ph);
     }
 }

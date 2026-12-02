@@ -86,6 +86,8 @@ public final class EspScanner {
             worldRef = mc.world;
         }
         if (!EspConfig.ores && !EspConfig.blocks && !EspConfig.beds) {
+            // 三个开关全关时把上一次的扫描结果放掉，否则关掉透视后这些方块集合会一直占着内存。
+            clearResults();
             return;
         }
         if (buildingOres != null || buildingBlocks != null) {
@@ -97,12 +99,23 @@ public final class EspScanner {
         double dx = mc.player.x - centerX;
         double dz = mc.player.z - centerZ;
         boolean moved = dx * dx + dz * dz > MOVE_THRESHOLD_SQ;
-        if (now - lastComplete > RESCAN_MS || moved || QUEUE.isEmpty()) {
+        // lastComplete == 0 表示还没扫过（首次进世界/换维度后），这时要立刻扫一次。
+        // 不能拿 QUEUE.isEmpty() 当条件：扫完就会把队列清空，那样等价于每 tick 都重开一轮扫描，
+        // RESCAN_MS 形同虚设，后台一直在耗 CPU。
+        boolean neverScanned = lastComplete == 0L;
+        if (neverScanned || moved || now - lastComplete > RESCAN_MS) {
             startScan(mc);
         }
     }
 
     public static void clear() {
+        clearResults();
+        worldRef = null;
+        lastComplete = 0L;
+    }
+
+    /** 只清扫描结果，不动「当前是哪个世界」的记录（世界里开关全关时用）。 */
+    private static void clearResults() {
         ORE_RESULT.clear();
         BLOCK_RESULT.clear();
         BED_RESULT.clear();
@@ -112,8 +125,6 @@ public final class EspScanner {
         buildingBeds = null;
         QUEUE.clear();
         cursor = 0;
-        worldRef = null;
-        lastComplete = 0L;
     }
 
     private static void startScan(MinecraftClient mc) {

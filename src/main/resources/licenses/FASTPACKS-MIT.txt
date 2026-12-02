@@ -29,4 +29,4 @@ port of the upstream FastPacks / McPacks project listed above. The port was
 made by this project, was never published as a standalone mod, and is bundled
 only as the built-in resource pack manager of this client. This notice is
 retained to satisfy the upstream MIT conditions; it does not relicense the
-upstream code under this project's LGPL-3.0-only licence.
+upstream code under this project's GPL-3.0-only licence.

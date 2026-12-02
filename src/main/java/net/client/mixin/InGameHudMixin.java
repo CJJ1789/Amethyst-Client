@@ -3,7 +3,10 @@ package net.client.mixin;
 import java.util.ArrayList;
 import java.util.List;
 import net.client.ClientConfig;
+import net.client.feature.AppleSkinOverlay;
+import net.client.feature.ModernHotbar;
 import net.client.util.HudFill;
+import net.client.util.HudTheme;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.font.TextRenderer;
 import net.minecraft.client.gui.hud.InGameHud;
@@ -40,6 +43,56 @@ public class InGameHudMixin {
          this.heartJumpEndTick = 0L;
       }
    }
+   /** 苹果皮肤：饥饿条画完之后在同一坐标系叠加「吃完这块食物」的预览。 */
+   /**
+    * 苹果皮：画在整帧 HUD 的最后（原版饥饿条之后），并且只在有状态条的生存/冒险模式里画。
+    * 之前挂在 renderStatusBars 的 TAIL 上，一旦注入点没落到方法体（或被别的 HUD 重写挡住）
+    * 就完全不执行，所以改到必定会跑的 render 尾部。
+    */
+   @Inject(method = {"render"}, at = {@At("TAIL")})
+   private void client$appleSkin(float tickDelta, CallbackInfo ci) {
+      MinecraftClient mc = MinecraftClient.getInstance();
+      if (!ClientConfig.appleSkin || mc == null || mc.player == null) {
+         return;
+      }
+      if (mc.interactionManager == null || !mc.interactionManager.hasStatusBars()) {
+         return;
+      }
+      AppleSkinOverlay.render((InGameHud)(Object)this, new Window(mc),
+            ((InGameHudAccessor)(Object)this).client$ticks());
+   }
+
+   /** 关掉 Tab 后由 HUD 每帧推进收起动画（Tab render 本身不会再被调用）。 */
+   @Inject(method = {"render"}, at = {@At("TAIL")})
+   private void client$tabPanelFade(float tickDelta, CallbackInfo ci) {
+      net.client.util.TabPanel.tickClosed(System.currentTimeMillis());
+   }
+
+   /** 现代热键栏：整条原版热键栏（底板 + 物品 + 数量）都换成自绘版本。 */
+   @Inject(method = {"renderHotbar"}, at = {@At("HEAD")}, cancellable = true)
+   private void client$modernHotbar(Window window, float tickDelta, CallbackInfo ci) {
+      if (ClientConfig.modernHotbar) {
+         ModernHotbar.render((InGameHud)(Object)this, window, tickDelta);
+         ci.cancel();
+      }
+   }
+
+   /** 现代热键栏下隐藏原版经验条（Chill 样式保留经验条，和 Soar 一致）。 */
+   @Inject(method = {"renderExperienceBar"}, at = {@At("HEAD")}, cancellable = true)
+   private void client$modernHotbarExpBar(Window window, int x, CallbackInfo ci) {
+      if (ClientConfig.modernHotbar && ClientConfig.hotbarDesign != 2) {
+         ci.cancel();
+      }
+   }
+
+   /** 现代热键栏下隐藏「手持物品名称」提示（Soar 的 EventRenderTooltip 取消）。 */
+   @Inject(method = {"renderHeldItemName"}, at = {@At("HEAD")}, cancellable = true)
+   private void client$modernHotbarTooltip(Window window, CallbackInfo ci) {
+      if (ClientConfig.modernHotbar) {
+         ci.cancel();
+      }
+   }
+
    @Redirect(
       method = {"renderScoreboardObjective"},
       at = @At(
@@ -47,10 +100,9 @@ public class InGameHudMixin {
          target = "Lnet/minecraft/client/gui/hud/InGameHud;fill(IIIII)V"
       )
    )
-   private void client$scoreboardBackground(int x1, int y1, int x2, int y2, int color) {
-      if (ClientConfig.scoreboardBackground) {
-         color = ClientConfig.scoreboardBgColor;
-      }
+   private static void client$scoreboardBackground(int x1, int y1, int x2, int y2, int color) {
+      // 1.0.3_28：默认面板下直接用「计分板背景颜色」，不再有背景开关/透明度滑块。
+      color = ClientConfig.scoreboardBgColor;
 
       HudFill.fill(x1, y1, x2, y2, color);
    }
@@ -69,7 +121,7 @@ public class InGameHudMixin {
 
       // 1.0.1：自定义计分板由下面的渲染器接管。这里直接取消原版绘制，避免
       // 两套计分板叠在一起；自定义模式下仍然尊重“隐藏计分板”开关。
-      if (ClientConfig.scoreboardCustom) {
+      if (ClientConfig.scoreboardCustom || ClientConfig.scorePanelStyle != 0) {
          ci.cancel();
       }
    }
@@ -92,8 +144,7 @@ public class InGameHudMixin {
          return 0;
       }
 
-      int argb = ClientConfig.modernFont ? (color | 0xFF000000) : color;
-      return fontRenderer.draw(text, x, y, argb);
+      return fontRenderer.draw(text, x, y, color);
    }
 
    private void client$renderCustomScoreboard(ScoreboardObjective objective, Window window) {
@@ -199,29 +250,44 @@ public class InGameHudMixin {
       }
 
       int fontHeight = font.fontHeight;
-      int y = window.getHeight() / 2 + rows.size() * fontHeight / 3;
-      int x = window.getWidth() - width - 3;
-      int right = window.getWidth() - 1;
-      int bg = ClientConfig.scoreboardBackground ? ClientConfig.scoreboardBgColor : 0x50000000;
+      int y = (int)window.getScaledHeight() / 2 + rows.size() * fontHeight / 3;
+      int x = (int)window.getScaledWidth() - width - 3;
+      int right = (int)window.getScaledWidth() - 1;
+      int bg = ClientConfig.scoreboardBgColor;
+      int panelTop = showTitle ? y - rows.size() * fontHeight - fontHeight - 1 : y - rows.size() * fontHeight;
+
+      // HUD Theme Vanilla：整块淡黑圆角面板 + 阴影，替代原来逐行的分段底色。
+      // 计分板是原版那种「一行一条底色」的画法，圆角只在外沿才看得出来，所以这里画一张。
+      if (ClientConfig.scorePanelStyle != 0) {
+         // 1.0.3_26：上下各留 2px，标题不再贴着圆角边缘被削掉。
+         HudTheme.hudPanel(ClientConfig.scorePanelStyle, x - 4f, (float)panelTop - 2f,
+               right - x + 5f, y - panelTop + 3f, 1f);
+      }
 
       for (int i = 0; i < rows.size(); i++) {
          String[] row = rows.get(i);
          int lineY = y - (i + 1) * fontHeight;
-         HudFill.fill(x - 2, lineY, right, lineY + fontHeight, bg);
+         if (ClientConfig.scorePanelStyle == 0) {
+            HudFill.fill(x - 2, lineY, right, lineY + fontHeight, bg);
+         }
+         int textColor = ClientConfig.scorePanelStyle == HudTheme.STYLE_LIGHT ? 0xFF1F1F1F : 0xFFFFFFFF;
          if (row[0] != null) {
-            font.draw(row[0], x, lineY, 0xFFFFFFFF);
+            font.draw(row[0], x, lineY, textColor);
          }
          if (row[1] != null) {
             int rightWidth = font.getStringWidth(row[1]);
-            font.draw(row[1], right - rightWidth - 1, lineY, 0xFFFFFFFF);
+            font.draw(row[1], right - rightWidth - 1, lineY, textColor);
          }
       }
 
       if (showTitle) {
          int titleY = y - rows.size() * fontHeight - fontHeight - 1;
-         HudFill.fill(x - 2, titleY, right, y - rows.size() * fontHeight - 1, bg);
+         if (ClientConfig.scorePanelStyle == 0) {
+            HudFill.fill(x - 2, titleY, right, y - rows.size() * fontHeight - 1, bg);
+         }
          int titleX = x + (width - font.getStringWidth(title)) / 2;
-         font.draw(title, titleX, titleY, 0xFFFFFFFF);
+         font.draw(title, titleX, titleY,
+               ClientConfig.scorePanelStyle == HudTheme.STYLE_LIGHT ? 0xFF1F1F1F : 0xFFFFFFFF);
       }
    }
 
@@ -247,7 +313,7 @@ public class InGameHudMixin {
    )
    private void client$renderCustomScoreboardEarly(float tickDelta, CallbackInfo ci) {
       MinecraftClient mc = MinecraftClient.getInstance();
-      if (ClientConfig.scoreboardCustom
+      if ((ClientConfig.scoreboardCustom || ClientConfig.scorePanelStyle != 0)
             && !ClientConfig.hideScoreboard
             && mc != null && mc.world != null && mc.player != null
             && !mc.options.hudHidden) {
@@ -278,8 +344,8 @@ public class InGameHudMixin {
             String[] rows = ClientConfig.crosshairMask.split("/");
             if (rows.length == 9) {
                Window window = new Window(client);
-               int cx = window.getWidth() / 2 - 4;
-               int cy = window.getHeight() / 2 - 4;
+               int cx = (int)window.getScaledWidth() / 2 - 4;
+               int cy = (int)window.getScaledHeight() / 2 - 4;
 
                for (int r = 0; r < 9; r++) {
                   String row = rows[r];

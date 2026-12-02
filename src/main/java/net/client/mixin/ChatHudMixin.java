@@ -1,9 +1,17 @@
 package net.client.mixin;
 
 import net.client.ClientConfig;
+import net.client.ui.ChatRenderFlag;
 import net.client.util.HudFill;
+import net.client.util.HudTheme;
+import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gui.hud.ChatHud;
+import net.minecraft.client.gui.hud.ChatHudLine;
+import net.minecraft.entity.player.PlayerEntity;
+import net.minecraft.util.math.MathHelper;
+import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.Redirect;
@@ -13,7 +21,28 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
    value = {ChatHud.class},
    priority = 1200
 )
-public class ChatHudMixin {
+public abstract class ChatHudMixin {
+   private static int DEBUG;
+
+   @Shadow
+   @Final
+   private MinecraftClient client;
+
+   @Shadow
+   private java.util.List<ChatHudLine> visibleMessages;
+
+   @Shadow
+   private int scrolledLines;
+
+   @Shadow
+   public abstract int getWidth();
+
+   @Shadow
+   public abstract float getChatScale();
+
+   @Shadow
+   public abstract int getVisibleLineCount();
+
    @Redirect(
       method = {"render"},
       at = @At(
@@ -23,14 +52,162 @@ public class ChatHudMixin {
       )
    )
    private static void client$chatBackground(int x1, int y1, int x2, int y2, int color) {
-      if (ClientConfig.chatBackground) {
-         int fade = color >>> 24 & 0xFF;
-         int picked = ClientConfig.chatBgColor >>> 24 & 0xFF;
-         int alpha = (int)Math.min(255.0F, (float)(picked * fade) / 127.0F);
-         color = alpha << 24 | ClientConfig.chatBgColor & 16777215;
+      // 样式模式下每句话的黑条由下面那一张整面板代替，这里直接跳过。
+      if (ClientConfig.chatPanelStyle != 0) {
+         return;
       }
+      // 1.0.3_28：默认面板下直接用「聊天框背景颜色」，不再有背景开关/透明度滑块。
+      int fade = color >>> 24 & 0xFF;
+      int picked = ClientConfig.chatBgColor >>> 24 & 0xFF;
+      int alpha = (int)Math.min(255.0F, (float)(picked * fade) / 127.0F);
+      color = alpha << 24 | ClientConfig.chatBgColor & 16777215;
 
       HudFill.fill(x1, y1, x2, y2, color);
+   }
+
+   private static float animW = -1f;
+   private static float animH = 0f;
+   private static float animA = 0f;
+
+   /** 聊天框高度修复：未聚焦时整体上移 12px，避免挡住血量/饥饿条（Lunar 同款）。 */
+   @Redirect(
+      method = {"render"},
+      at = @At(
+         value = "INVOKE",
+         target = "Lcom/mojang/blaze3d/platform/GlStateManager;translate(FFF)V",
+         ordinal = 0
+      )
+   )
+   private static void client$chatHeightFix(float x, float y, float z) {
+      boolean focused = MinecraftClient.getInstance().currentScreen
+            instanceof net.minecraft.client.gui.screen.ChatScreen;
+      float lift = ClientConfig.chatHeightFix && !focused ? 12f : 0f;
+      com.mojang.blaze3d.platform.GlStateManager.translate(x, y - lift, z);
+   }
+
+   /** 聊天栏绘制区间：文字改用 7px / 9px 行高的 CHAT_TEXT。 */
+   @Inject(method = {"render"}, at = {@At("HEAD")})
+   private void client$beginChatText(int ticks, CallbackInfo ci) {
+      ChatRenderFlag.begin();
+   }
+
+   @Inject(method = {"render"}, at = {@At("RETURN")})
+   private void client$endChatText(int ticks, CallbackInfo ci) {
+      ChatRenderFlag.end();
+   }
+
+   /**
+    * 现代化聊天框背景（带展开/收起过渡）。
+    *
+    * <p>在 render 的 HEAD 里自己铺矩阵画，而不是等 scale 之后：这样即使这一帧
+    * 一条消息都没有（原版会提前 return），面板仍然会按动画缩到 0 再消失。</p>
+    */
+   @Inject(method = {"render"}, at = {@At("HEAD")})
+   private void client$modernPanel(int ticks, CallbackInfo ci) {
+      // 「隐藏聊天栏」开关走的是 client$hideChat 的 HEAD cancel，而本方法同样挂在
+      // HEAD 上。两个回调的注入顺序并不保证（取消之后这里的自绘面板仍可能已经
+      // 画完），所以隐藏时必须在这里自己先退出，否则换了聊天栏样式后那块背景
+      // 仍然留在屏幕上（回放导出里也同样会漏出来）。
+      if (!ClientConfig.chatVisible || ci.isCancelled()) {
+         return;
+      }
+      if (ClientConfig.chatPanelStyle == 0) {
+         return;
+      }
+      if (this.client.options.chatVisibilityType == PlayerEntity.ChatVisibilityType.HIDDEN) {
+         return;
+      }
+      boolean focused = this.client.currentScreen instanceof net.minecraft.client.gui.screen.ChatScreen;
+      float fade = this.client.options.chatOpacity * 0.9F + 0.1F;
+      int limit = this.getVisibleLineCount();
+      int lines = 0;
+      int longest = 0;
+      for (int m = 0; m < limit; m++) {
+         int index = m + this.scrolledLines;
+         if (index >= this.visibleMessages.size()) {
+            break;
+         }
+         ChatHudLine line = this.visibleMessages.get(index);
+         if (line == null) {
+            continue;
+         }
+         int age = ticks - line.getCreationTick();
+         if (age >= 200 && !focused) {
+            break;
+         }
+         double d = 1.0D - (double)age / 200.0D;
+         d *= 10.0D;
+         d = MathHelper.clamp(d, 0.0D, 1.0D);
+         d *= d;
+         int alpha = (int)(255.0D * d);
+         if (focused) {
+            alpha = 255;
+         }
+         alpha = (int)((float)alpha * fade);
+         // 1.0.3：淡到几乎看不见的行不再参与面板高度。之前只跳过 alpha<=3，
+         // 结果顶部会留出两三行空白，可见文字被挤在面板最底部。
+         if (alpha <= 20) {
+            continue;
+         }
+         lines = m + 1;
+         longest = Math.max(longest, this.client.textRenderer.getStringWidth(line.getText().asFormattedString()));
+      }
+
+      float chatScale = this.getChatScale();
+      int cap = MathHelper.ceil((float)this.getWidth() / chatScale) + 4;
+      int screen = (int)((float)new net.minecraft.client.util.Window(this.client).getScaledWidth() / chatScale);
+      int targetW = lines <= 0 ? 0 : Math.min(screen - 4, Math.max(cap, longest + 10));
+      int targetH = lines * 9;
+      float targetA = lines <= 0 ? 0f : (float)Math.min(255, (int)(100.0F * fade) + 20);
+
+      if (animW < 0f) {
+         animW = (float)targetW;
+         animH = (float)targetH;
+         animA = targetA;
+      }
+      // 每帧 22% 的平滑，约 6~8 帧（0.1~0.15 秒）完成展开/收起。
+      animW += ((float)targetW - animW) * 0.22f;
+      animH += ((float)targetH - animH) * 0.22f;
+      animA += (targetA - animA) * 0.22f;
+      if (animW < 0.5f || animH < 0.5f || animA < 3f) {
+         return;
+      }
+      if (DEBUG++ % 200 == 0) {
+         net.client.util.ClientLog.info("ChatTheme: lines=" + lines + " longest=" + longest
+               + " width=" + targetW + " cap=" + cap + " scale=" + chatScale);
+      }
+
+      float lift = ClientConfig.chatHeightFix && !focused ? 12f : 0f;
+      com.mojang.blaze3d.platform.GlStateManager.pushMatrix();
+      com.mojang.blaze3d.platform.GlStateManager.translate(2.0F, 20.0F - lift, 0.0F);
+      com.mojang.blaze3d.platform.GlStateManager.scale(chatScale, chatScale, 1.0F);
+      // 1.0.3_26：这里从「现代化淡黑面板」换成 Soar 的 HUD 背景样式。
+      // animA 最高约 120（100*fade + 20），按它换算淡入淡出系数。
+      HudTheme.hudPanel(ClientConfig.chatPanelStyle,
+            -2f, -(float)Math.ceil(animH) - 1f, (float)Math.ceil(animW) + 4f,
+            (float)Math.ceil(animH) + 1f, Math.min(1f, animA / 120f));
+      com.mojang.blaze3d.platform.GlStateManager.popMatrix();
+   }
+
+   /**
+    * 1.0.3_26：Soar Light 面板是 240,240,240，白色聊天字几乎看不见。
+    * Soar 本身在 Dark/Light 主题下会把模块文字换成主题色；这里退一步，
+    * 浅色面板时把聊天文字压成深灰，保留原 alpha 和 § 颜色代码。
+    */
+   @Redirect(
+      method = {"render"},
+      at = @At(
+         value = "INVOKE",
+         target = "Lnet/minecraft/client/font/TextRenderer;drawWithShadow(Ljava/lang/String;FFI)I"
+      ),
+      require = 0
+   )
+   private int client$lightChatText(net.minecraft.client.font.TextRenderer font,
+         String text, float x, float y, int color) {
+      if (ClientConfig.chatPanelStyle == HudTheme.STYLE_LIGHT) {
+         color = color & 0xFF000000 | 0x001F1F1F;
+      }
+      return font.drawWithShadow(text, x, y, color);
    }
 
    @Inject(

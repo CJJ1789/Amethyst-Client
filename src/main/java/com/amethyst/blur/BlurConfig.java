@@ -23,7 +23,9 @@ public class BlurConfig {
 
     public String[] guiExclusions = { "net.minecraft.client.gui.screen.ChatScreen" };
     public int fadeTime = 200;
-    public int radius = 12;
+    public int radius = 0;
+    /** 旧配置没有版本号，读到 0 时把半径一次性归零。 */
+    public int configVersion = 0;
     public String gradientStartColor = "75000000";
     public String gradientEndColor = "75000000";
 
@@ -68,6 +70,10 @@ public class BlurConfig {
             fadeTime = 0;
         }
         // 1.0.2_1：0 表示关闭模糊（原版往上限是 100）。
+        if (configVersion < 1) {
+            radius = 0;
+            configVersion = 1;
+        }
         if (radius < 0) {
             radius = 0;
         } else if (radius > 100) {

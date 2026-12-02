@@ -6,6 +6,7 @@ import net.client.ui.md3.theme.Md3Theme;
 import net.client.ui.md3.theme.Md3Type;
 import net.client.ui.md3.widget.Md3IconButton;
 import net.client.ui.md3.widget.Md3Menu;
+import net.client.ui.md3.widget.Md3Paint;
 import net.client.ui.md3.widget.Md3Surfaces;
 import net.client.ui.md3.widget.Md3Switch;
 import net.client.ui.md3.widget.Md3Text;
@@ -18,11 +19,13 @@ import net.client.ime.ImeBridge;
 import net.client.settings.SettingsSpec;
 import net.client.settings.SettingsValues;
 import net.client.ScoreboardSettingsScreen;
+import net.client.NameTagSettingsScreen;
 import net.client.ui.ClientIcons;
 import net.client.ui.ClientScroll;
+import net.client.ui.SoarAccents;
 import net.client.ui.ClientTheme;
-import net.client.ui.ClientGlass;
 import net.client.ui.ClientUi;
+import net.client.ui.UiScale;
 import net.minecraft.client.gui.screen.Screen;
 import org.lwjgl.input.Keyboard;
 import org.lwjgl.input.Mouse;
@@ -116,7 +119,6 @@ public class ClientScreen extends Screen {
    private float searchY;
    private float searchW;
    private float searchH = 44f;
-   private final float headerH = 56f;
 
    private boolean searchFocus;
    private String searchText = "";
@@ -145,6 +147,22 @@ public class ClientScreen extends Screen {
 
    private boolean crosshairEditor;
    private int editorDrag = -1;
+
+   /** 1.0.3_26：Soar 渐变主题的色板对话框。 */
+   private boolean gradientDialog;
+   private int gradientPage;
+   private float gradX;
+   private float gradY;
+   private float gradW;
+   private float gradH;
+   private float gradChipW;
+   private float gradChipH;
+   private float gradTop;
+   private float gradRowStep;
+   private float gradPrevX, gradPrevY, gradPrevS;
+   private float gradNextX, gradNextY, gradNextS;
+   private float gradDoneX, gradDoneY, gradDoneW, gradDoneH;
+   private float gradResetX, gradResetY, gradResetW, gradResetH;
 
    private int menuKey = -1;
    private final Md3Menu menu = new Md3Menu();
@@ -248,11 +266,15 @@ public class ClientScreen extends Screen {
       Group current = null;
       // 1.0.2_2：按 SettingsSpec 切分阶段记下的 UNIT_HEAD 来分组，不再用「紧跟上一个开关」猜，
       // 那条规则在 A→Z 重排后会错误地把两个无关的项粘成一张卡。
+      boolean skipUnit = false;
+      int unitHeadKey = 0;
       for (int i = 0; i < SettingsSpec.ROWS.length; i++) {
          int[] row = SettingsSpec.ROWS[i];
          if (row[0] == SettingsSpec.K_HEADER) {
             current = new Group(row[2]);
             this.groups.add(current);
+            skipUnit = false;
+            unitHeadKey = 0;
             continue;
          }
          if (current == null) {
@@ -260,8 +282,13 @@ public class ClientScreen extends Screen {
          }
          Row item = new Row(row[0], row[2]);
          if (SettingsSpec.UNIT_HEAD[i] || current.units.isEmpty()) {
-            current.units.add(new Unit(item));
-         } else {
+            // 1.0.3_27：面板样式切到 Soar 后，对应的背景颜色子行整组折叠。
+            skipUnit = !SettingsSpec.unitVisible(item.key);
+            if (!skipUnit) {
+               current.units.add(new Unit(item));
+               unitHeadKey = item.key;
+            }
+         } else if (!skipUnit && SettingsSpec.unitChildVisible(unitHeadKey, item.key)) {
             current.units.get(current.units.size() - 1).rows.add(item);
          }
       }
@@ -342,6 +369,9 @@ public class ClientScreen extends Screen {
          case SettingsSpec.G_CHAT:
          case SettingsSpec.G_SB:
          case SettingsSpec.G_SCREEN:
+         case 227: // Apple skin
+         case 232: // Modern hotbar
+         case 235: // Inventory
             return 3; // HUD
          case SettingsSpec.G_SPRINT:
          case SettingsSpec.G_MOUSE:
@@ -362,24 +392,14 @@ public class ClientScreen extends Screen {
       }
    }
 
-   private boolean matchesUnit(Unit unit, String needle) {
-      if (this.label(unit.head.key).toLowerCase().contains(needle)) {
-         return true;
-      }
-      for (Row row : unit.rows) {
-         if (this.label(row.key).toLowerCase().contains(needle)) {
-            return true;
-         }
-      }
-      return false;
-   }
-
    /* ------------------------------------------------------------------ */
    /* render                                                             */
    /* ------------------------------------------------------------------ */
 
    @Override
    public void render(int mouseX, int mouseY, float tickDelta) {
+      mouseX = UiScale.mouseX(mouseX, this.width);
+      mouseY = UiScale.mouseY(mouseY, this.height);
       this.hoverBlocked = this.appMenuOpen;
       this.mouseNowX = mouseX;
       this.mouseNowY = mouseY;
@@ -400,12 +420,6 @@ public class ClientScreen extends Screen {
       this.canvas.begin(this.width, this.height);
       ClientUi.backdrop(this.canvas, t, this.width, this.height,
               this.client != null && this.client.world != null);
-      // 抓屏放在 backdrop 之后：玻璃取样带上那层压色，面板才不会比周围亮出一截，
-      // 白字压上去仍有对比（只用到「干净背景」时整块面板会发白、卡片和文字都糊）。
-      if (ClientGlass.ENABLE_BLUR && this.glassStrength() > 0.02f) {
-         ClientGlass.capture(this.canvas);
-         ClientGlass.blur(this.panelOpacity() > 0.5f ? 2 : 3);
-      }
       this.renderPanel(t);
 
       if (this.detailGid >= 0) {
@@ -421,6 +435,9 @@ public class ClientScreen extends Screen {
       this.renderMenu(t, mouseX, mouseY);
       if (this.pickerKey >= 0) {
          this.renderColorDialog(t, mouseX, mouseY);
+      }
+      if (this.gradientDialog) {
+         this.renderGradientDialog(t, mouseX, mouseY);
       }
       if (this.crosshairEditor) {
          this.renderCrosshairDialog(t, mouseX, mouseY);
@@ -456,18 +473,7 @@ public class ClientScreen extends Screen {
       return Md3Colors.alpha(color, Math.round(opacity * 255f / 100f));
    }
 
-   /**
-    * 1.0.2_4：控件背后那层「二次毛玻璃」的实度 = 面板不透明度的反向。
-    * 面板 100% 不透明时控件自己就是实底，不需要玻璃；面板越透，
-    * 控件底下的背景越花，就叠得越实（clientGlass 采样「控件底下已经画好的画面」再做 9 点平均，
-    * 等于在整屏模糊之上再糊一层，磨砂玻璃片而不是一块黑砖）。
-    */
-   private float glassStrength() {
-      float opaque = Math.max(0f, Math.min(1f, ClientConfig.panelOpacity / 100f));
-      return (1f - opaque) * 0.9f;
-   }
-
-   /** 控件底色：1.0.2_4 起不再垫黑，只做透明度联动，玻璃层由 glass() 单独画。 */
+   /** 控件底色：1.0.2_4 起不再垫黑，只做透明度联动。 */
    private int controlSurface(int color) {
       return this.panelSurface(color);
    }
@@ -494,57 +500,19 @@ public class ClientScreen extends Screen {
    }
 
    private int canvasSurface(int color) {
-      // 卡片/控件要“浮”在面板上，透明度不能跟面板一样透：
-      // 面板按 panelOpacity 透出模糊背景，控件至少 55% 实，否则两者糊成一片、看不出层级。
-      int opacity = Math.max(ClientConfig.panelOpacity, 78);
+      // 1.0.3_21：1.0.3_19 完全跟随「背景不透明度」，结果面板调透之后卡片整片消失
+      // （只剩文字浮在背景上）。这里保留 45% 的下限，卡片还在、但明显比面板薄一档。
+      // 开关属于控件，不参与这个下限，始终实心（见 Md3Switch）。
+      int opacity = Math.max(ClientConfig.panelOpacity, 45);
       if (opacity >= 100) {
          return color;
       }
       return Md3Colors.alpha(color, Math.round(opacity * 255f / 100f));
    }
 
-   /**
-    * 1.0.2_9：面板本体的「液态玻璃」。
-    * 之前只有控件底下有玻璃，面板本身只是一块半透明色块 —— 越透就越像直接贴了张
-    * 场景截图。这里把整块面板也按「背景不透明度」反向糊：不透明度 100% 时不画（实底
-    * 不需要），越透糊得越狠（取样半径 2→26px、叠 2→3 遍），透到 0% 时面板就成了一块
-    * 磨砂玻璃，透出来的场景被真正模糊掉，而不是原样透出来。
-    */
-   private void panelGlass(Md3Theme t) {
-      float clear = 1f - this.panelOpacity();
-      if (clear <= 0.02f) {
-         return;
-      }
-      // 玻璃本体只是一层很淡的白；面板颜色由上面那层 panelSurface 叠加。
-      int tint = Md3Colors.alpha(0xFFFFFF, (int) (14 + 10 * clear));
-      if (!ClientGlass.blurred()) {
-         // 没有 GPU 管线时的旧路径（取样叠加）。
-         ClientGlass.drawRound(this.canvas, this.panelX, this.panelY, this.panelW, this.panelH,
-               24f, 1f, tint, 0xFFFFFF, 2, 8f + 16f * clear, 0.34f + 0.26f * clear);
-         return;
-      }
-      // refract：边缘折射位移（物理像素）—— 越透玻璃越「厚」。
-      float refract = (7f + 21f * clear) * this.canvas.pixelScale;
-      float lift = 0.14f + 0.20f * clear;
-      ClientGlass.drawPanel(this.canvas, this.panelX, this.panelY, this.panelW, this.panelH,
-            24f, 1f, tint, refract, lift);
-   }
-
    /** 面板不透明度 0~1。 */
    private float panelOpacity() {
       return Math.max(0f, Math.min(1f, ClientConfig.panelOpacity / 100f));
-   }
-
-   /** 在控件底下铺一层毛玻璃（调用顺序：先 glass() 再画控件本体）。 */
-   private void glass(Md3Theme t, float x, float y, float w, float h, float radius) {
-      float s = this.glassStrength();
-      if (s <= 0.02f) {
-         return;
-      }
-      // 玻璃本体偏面板色（33% 左右），取样叠加用白色调制 —— 用 surface 调会被乘成暗色，
-      // 控件整块比周围背景暗，卡片之间就显出一道道暗竖线。
-      int tint = Md3Colors.alpha(0xFFFFFF, ClientTheme.dark() ? 7 : 16);
-      ClientGlass.drawRound(this.canvas, x, y, w, h, radius, s, tint, 0xFFFFFF);
    }
 
    /**
@@ -558,7 +526,6 @@ public class ClientScreen extends Screen {
       // 明显浅一档，同一套 UI 里出现两种灰度。这里对齐成行卡片的 10%。
       int bgBase = Md3Colors.composite(Md3Colors.alpha(0xFFFFFF, 0.10f), t.colors.surfaceContainer);
       int bg = hot ? Md3Colors.composite(Md3Colors.alpha(t.colors.primary, 0.10f), bgBase) : bgBase;
-      this.glass(t, x, y, w, h, 18f);
       this.canvas.roundRect(x, y, w, h, 18f, this.controlSurface(bg));
       if (hot) {
          // 1.0.2_2：悬停反馈是交互状态，不跟「背景不透明度」一起淡出。
@@ -572,7 +539,6 @@ public class ClientScreen extends Screen {
       // 1.0.2_2：按用户要求外观回退到 1.0.1 —— 面板是偏暗的 Low + 24 圆角 + 细描边 + 浅投影，
       // 瓦片用 High 浮在上面。只保留 1.0.2 的「背景不透明度」联动，所以底色都过一遍 panelSurface。
       this.canvas.shadow(this.panelX, this.panelY, this.panelW, this.panelH, 28f, 2);
-      this.panelGlass(t);
       // 1.0.2_12：面板压暗一档 —— 透明时面板被背景顶得太浅，卡片压在上面就显凹。
       float clear = 1f - this.panelOpacity();
       int panelBase = Md3Colors.composite(Md3Colors.alpha(0x000000, 0.12f + 0.10f * clear),
@@ -586,13 +552,18 @@ public class ClientScreen extends Screen {
       float logoX = this.appBarX + 2f;
       float logoY = this.appBarY + (this.appBarH - 30f) / 2f;
       if (this.showLogo()) {
-         this.canvas.roundRect(logoX, logoY, 30f, 30f, 10f, t.colors.primaryContainer);
-         this.canvas.icon("auto_awesome", logoX + 5f, logoY + 5f, 20f, t.colors.onPrimaryContainer);
+         if (t.gradient) {
+            // 1.0.3_26：Soar 渐变主色也铺到左上角的 Logo 方块上。
+            this.canvas.gradientRoundRect(logoX, logoY, 30f, 30f, 10f, t.accent1, t.accent2);
+            this.canvas.icon("auto_awesome", logoX + 5f, logoY + 5f, 20f, t.colors.onPrimary);
+         } else {
+            this.canvas.roundRect(logoX, logoY, 30f, 30f, 10f, t.colors.primaryContainer);
+            this.canvas.icon("auto_awesome", logoX + 5f, logoY + 5f, 20f, t.colors.onPrimaryContainer);
+         }
       }
 
       this.search.trailingIcon = this.search.text.isEmpty() ? null : "close";
       this.search.surface = this.clearRaised(t, 0.20f);
-      this.glass(t, this.search.x, this.search.y, this.search.w, this.search.h, 4f);
       this.search.render(this.canvas, t, mouseX, mouseY, this.mouseDown, this.dt);
       if (this.searchFocus) {
          ImeBridge.onFieldRender((int) this.search.x + 16, (int) this.search.y + 22,
@@ -608,7 +579,6 @@ public class ClientScreen extends Screen {
 
       this.themeButton.icon = ClientTheme.dark() ? "light_mode" : "dark_mode";
       this.themeButton.surface = this.clearRaised(t, 0.20f);
-      this.glass(t, this.themeButton.x, this.themeButton.y, this.themeButton.w, this.themeButton.h, this.themeButton.w / 2f);
       this.themeButton.render(this.canvas, t, mouseX, mouseY, this.mouseDown, this.dt);
       if (this.themeButton.consumeClick()) {
          ClientConfig.lightTheme = !ClientConfig.lightTheme;
@@ -616,12 +586,10 @@ public class ClientScreen extends Screen {
       }
 
       this.menuButton.surface = this.clearRaised(t, 0.20f);
-      this.glass(t, this.menuButton.x, this.menuButton.y, this.menuButton.w, this.menuButton.h, this.menuButton.w / 2f);
       this.menuButton.render(this.canvas, t, mouseX, mouseY, this.mouseDown, this.dt);
       // 开关只在 mouseClicked 里做一次：这里再 consumeClick 会和它互相抵消，表现就是"点一下没反应"。
 
       this.closeButton.surface = this.clearRaised(t, 0.20f);
-      this.glass(t, this.closeButton.x, this.closeButton.y, this.closeButton.w, this.closeButton.h, this.closeButton.w / 2f);
       this.closeButton.render(this.canvas, t, mouseX, mouseY, this.mouseDown, this.dt);
       if (this.closeButton.consumeClick()) {
          this.close();
@@ -695,11 +663,17 @@ public class ClientScreen extends Screen {
          boolean active = this.selectedCat == i;
          // 1.0.2_21：选中的分类不再跟面板一起变透明。透明度调到 0 时整排胶囊都消失，
          // 只剩一排一样颜色的字，根本认不出当前在哪个分类。高亮属于状态反馈，留 90% 实。
-         int base = active ? Md3Colors.alpha(t.colors.primaryContainer, 230)
-                 : this.clearRaised(t, 0.20f);
-         int content = active ? t.colors.onPrimaryContainer : t.colors.onSurfaceVariant;
-         this.glass(t, tx, ty, tw, th, 12f);
-         this.canvas.roundRect(tx, ty, tw, th, 12f, base);
+         if (active && t.gradient) {
+            // 1.0.3_26：选中的分类胶囊换成 Soar 渐变。
+            this.canvas.gradientRoundRect(tx, ty, tw, th, 12f,
+                    Md3Colors.alpha(t.accent1, 230), Md3Colors.alpha(t.accent2, 230));
+         } else {
+            int base = active ? Md3Colors.alpha(t.colors.primaryContainer, 230)
+                    : this.clearRaised(t, 0.20f);
+            this.canvas.roundRect(tx, ty, tw, th, 12f, base);
+         }
+         int content = active ? (t.gradient ? t.colors.onPrimary : t.colors.onPrimaryContainer)
+                 : t.colors.onSurfaceVariant;
          Md3Text.centered(this.canvas, label, tx + tw / 2f, ty + th / 2f,
                  tabType, content);
 
@@ -766,7 +740,6 @@ public class ClientScreen extends Screen {
       // 详情页这两个圆按钮之前没设 surface，Md3IconButton 会回落到不透明的 colors.surface，
       // 于是面板已经全透了、返回和关闭还是两个实心黑圆。
       this.backButton.surface = this.clearRaised(t, 0.20f);
-      this.glass(t, this.backButton.x, this.backButton.y, this.backButton.w, this.backButton.h, this.backButton.w / 2f);
       this.backButton.render(this.canvas, t, mouseX, mouseY, this.mouseDown, this.dt);
       if (this.backButton.consumeClick()) {
          this.closeDetail();
@@ -785,7 +758,6 @@ public class ClientScreen extends Screen {
 
       this.closeButton.setBounds(this.closeBtnX, this.closeBtnY, this.closeBtnS, this.closeBtnS);
       this.closeButton.surface = this.panelSurface(t.colors.surfaceContainer);
-      this.glass(t, this.closeButton.x, this.closeButton.y, this.closeButton.w, this.closeButton.h, this.closeButton.w / 2f);
       this.closeButton.render(this.canvas, t, mouseX, mouseY, this.mouseDown, this.dt);
       if (this.closeButton.consumeClick()) {
          this.close();
@@ -839,7 +811,6 @@ public class ClientScreen extends Screen {
             Unit unit = group.units.get(i);
             float cx = lx + col * (cardW + gap);
             if (ry + rowH[row] >= this.contentY - 8f && ry <= this.contentY + this.contentH + 8f) {
-               this.glass(t, cx, ry, cardW, rowH[row], 16f);
                this.canvas.roundRect(cx, ry, cardW, rowH[row], 16f,
                        this.raisedSurface(t, 0.10f));
                this.renderUnit(t, unit, cx + 16f, ry + 10f, cardW - 32f, mouseX, mouseY);
@@ -935,10 +906,13 @@ public class ClientScreen extends Screen {
                this.sliderNorm = firstNorm;
                this.sliderStartX = mouseX;
                this.sliderStartNorm = firstNorm;
-               this.applyNormSmooth(box.key, firstNorm);
+               // UI 窗口尺寸只在松手时应用，拖动期间只移动滑块预览。
+               if (box.key != SettingsSpec.UI_SCALE) {
+                  this.applyNormSmooth(box.key, firstNorm);
+               }
                return;
             }
-         } else if (box.kind == SettingsSpec.K_TOGGLE) {
+         } else if (box.kind == SettingsSpec.K_TOGGLE || box.kind == SettingsSpec.K_TOGGLE_INLINE) {
             if (inside) {
                SettingsValues.toggle(box.key);
                this.syncSwitch(box.key);
@@ -1023,9 +997,14 @@ public class ClientScreen extends Screen {
          // 宽卡片：图标在左，标题和说明竖排在右。
          float ix = x + 14f;
          float iy = y + 14f;
-         this.canvas.roundRect(ix, iy, 26f, 26f, 8f, t.colors.primaryContainer);
+         // 1.0.3_27：渐变主题下分组图标底板也走 accent1→accent2，不再固定 primaryContainer。
+         if (t.gradient) {
+            this.canvas.gradientRoundRect(ix, iy, 26f, 26f, 8f, t.accent1, t.accent2);
+         } else {
+            this.canvas.roundRect(ix, iy, 26f, 26f, 8f, t.colors.primaryContainer);
+         }
          this.canvas.icon(ClientIcons.group(group.id), ix + 4f, iy + 4f, 18f,
-                 t.colors.onPrimaryContainer);
+                 t.gradient ? t.colors.onPrimary : t.colors.onPrimaryContainer);
          float nameX = ix + 36f;
          float nameW = Math.max(40f, w - 74f);
          ClientUi.textFit(this.canvas, group.name(), nameX, y + 11f,
@@ -1040,9 +1019,13 @@ public class ClientScreen extends Screen {
          float box = this.stackIcon;
          float ix = x + pad;
          float iy = y + pad;
-         this.canvas.roundRect(ix, iy, box, box, 8f, t.colors.primaryContainer);
+         if (t.gradient) {
+            this.canvas.gradientRoundRect(ix, iy, box, box, 8f, t.accent1, t.accent2);
+         } else {
+            this.canvas.roundRect(ix, iy, box, box, 8f, t.colors.primaryContainer);
+         }
          this.canvas.icon(ClientIcons.group(group.id), ix + 3f, iy + 3f, box - 6f,
-                 t.colors.onPrimaryContainer);
+                 t.gradient ? t.colors.onPrimary : t.colors.onPrimaryContainer);
          ClientUi.textFit(this.canvas, group.name(), x + pad, y + this.stackTitleCy,
                  Md3Type.TITLE_SMALL, w - pad * 2f, t.colors.onSurface);
          ClientUi.textFit(this.canvas, sub, x + pad, y + this.stackSubCy, Md3Type.LABEL_SMALL,
@@ -1073,8 +1056,13 @@ public class ClientScreen extends Screen {
       if (w >= 230f) {
          float ix = x + 14f;
          float iy = y + 14f;
-         this.canvas.roundRect(ix, iy, 26f, 26f, 8f, t.colors.primaryContainer);
-         this.canvas.icon("animation", ix + 4f, iy + 4f, 18f, t.colors.onPrimaryContainer);
+         if (t.gradient) {
+            this.canvas.gradientRoundRect(ix, iy, 26f, 26f, 8f, t.accent1, t.accent2);
+         } else {
+            this.canvas.roundRect(ix, iy, 26f, 26f, 8f, t.colors.primaryContainer);
+         }
+         this.canvas.icon("animation", ix + 4f, iy + 4f, 18f,
+                 t.gradient ? t.colors.onPrimary : t.colors.onPrimaryContainer);
          ClientUi.textFit(this.canvas, name, ix + 36f, y + 11f,
                  Md3Type.TITLE_MEDIUM, Math.max(40f, w - 74f), t.colors.onSurface);
          ClientUi.textFit(this.canvas, sub, ix + 36f, y + 32f,
@@ -1086,8 +1074,13 @@ public class ClientScreen extends Screen {
          float box = this.stackIcon;
          float ix = x + pad;
          float iy = y + pad;
-         this.canvas.roundRect(ix, iy, box, box, 8f, t.colors.primaryContainer);
-         this.canvas.icon("animation", ix + 3f, iy + 3f, box - 6f, t.colors.onPrimaryContainer);
+         if (t.gradient) {
+            this.canvas.gradientRoundRect(ix, iy, box, box, 8f, t.accent1, t.accent2);
+         } else {
+            this.canvas.roundRect(ix, iy, box, box, 8f, t.colors.primaryContainer);
+         }
+         this.canvas.icon("animation", ix + 3f, iy + 3f, box - 6f,
+                 t.gradient ? t.colors.onPrimary : t.colors.onPrimaryContainer);
          ClientUi.textFit(this.canvas, name, x + pad, y + this.stackTitleCy,
                  Md3Type.TITLE_SMALL, w - pad * 2f, t.colors.onSurface);
          ClientUi.textFit(this.canvas, sub, x + pad, y + this.stackSubCy, Md3Type.LABEL_SMALL,
@@ -1105,15 +1098,6 @@ public class ClientScreen extends Screen {
       this.tileBoxes.add(box);
    }
 
-   private int indexOf(Group group) {
-      for (int i = 0; i < this.groups.size(); i++) {
-         if (this.groups.get(i).id == group.id) {
-            return i;
-         }
-      }
-      return 0;
-   }
-
    private String trCount(int count) {
       if (ClientConfig.langIndex() == 0) {
          return count + " 项设置";
@@ -1123,7 +1107,7 @@ public class ClientScreen extends Screen {
 
    private float unitHeight(Unit unit) {
       int headH = this.headHeight(unit.head.kind);
-      if (unit.head.kind == SettingsSpec.K_TOGGLE && !unit.rows.isEmpty()) {
+      if (!unit.rows.isEmpty()) {
          float childH = 0f;
          for (Row row : unit.rows) {
             childH += this.childHeight(row.kind);
@@ -1150,6 +1134,9 @@ public class ClientScreen extends Screen {
 
    private int childHeight(int kind) {
       switch (kind) {
+         case SettingsSpec.K_TOGGLE_INLINE:
+            // 1.0.3_19：卡片内的小号开关占 40（渲染实际 36，留 4 间距）。
+            return 40;
          case SettingsSpec.K_VALUE:
             return 58;
          case SettingsSpec.K_COLOR:
@@ -1166,39 +1153,51 @@ public class ClientScreen extends Screen {
       Row head = unit.head;
 
       if (head.kind == SettingsSpec.K_TOGGLE) {
-         this.renderToggle(t, head, x, y, w, mouseX, mouseY);
+         this.renderToggle(t, head, x, y, w, mouseX, mouseY, false);
          if (!unit.rows.isEmpty()) {
-            float panelY = y + 50f;
-            float panelH = 8f;
-            for (Row row : unit.rows) {
-               panelH += this.childHeight(row.kind);
-            }
-            this.glass(t, x + 10f, panelY, w - 20f, panelH, 14f);
-            this.canvas.roundRect(x + 10f, panelY, w - 20f, panelH, 14f,
-                    this.controlSurface(t.colors.surfaceContainer));
-            float cy = panelY + 4f;
-            for (int i = 0; i < unit.rows.size(); i++) {
-               Row row = unit.rows.get(i);
-               float rh = this.childHeight(row.kind);
-               this.renderChild(t, row, x + 22f, cy, w - 44f, rh, mouseX, mouseY);
-               if (i < unit.rows.size() - 1) {
-                  this.canvas.fill(x + 34f, cy + rh - 1f, w - 68f, 1f,
-                          Md3Colors.alpha(t.colors.outlineVariant, 0.7f));
-               }
-               cy += rh;
-            }
+            this.renderUnitChildren(t, unit, x, y + 50f, w, mouseX, mouseY);
          }
          return;
       }
 
       this.renderChild(t, head, x, y, w, this.headHeight(head.kind), mouseX, mouseY);
+      if (!unit.rows.isEmpty()) {
+         this.renderUnitChildren(t, unit, x, y + this.headHeight(head.kind) + 2f,
+                 w, mouseX, mouseY);
+      }
+   }
+
+   private void renderUnitChildren(Md3Theme t, Unit unit, float x, float panelY, float w,
+                                   int mouseX, int mouseY) {
+      float panelH = 8f;
+      for (Row row : unit.rows) {
+         panelH += this.childHeight(row.kind);
+      }
+      this.canvas.roundRect(x + 10f, panelY, w - 20f, panelH, 14f,
+              this.controlSurface(t.colors.surfaceContainer));
+      float cy = panelY + 4f;
+      for (int i = 0; i < unit.rows.size(); i++) {
+         Row row = unit.rows.get(i);
+         float rh = this.childHeight(row.kind);
+         this.renderChild(t, row, x + 22f, cy, w - 44f, rh, mouseX, mouseY);
+         if (i < unit.rows.size() - 1) {
+            this.canvas.fill(x + 34f, cy + rh - 1f, w - 68f, 1f,
+                    Md3Colors.alpha(t.colors.outlineVariant, 0.7f));
+         }
+         cy += rh;
+      }
    }
 
    private void renderToggle(Md3Theme t, Row row, float x, float y, float w,
-                             int mouseX, int mouseY) {
-      float cy = y + 24f;
-      ClientUi.textFit(this.canvas, this.label(row.key), x + 4f, cy, Md3Type.TITLE_SMALL,
-              w - 76f, t.colors.onSurface);
+                             int mouseX, int mouseY, boolean compact) {
+      float swW = compact ? 40f : 54f;
+      float swH = compact ? 24f : 32f;
+      float rowH = compact ? 36f : 48f;
+      float textY = compact ? y + 20f : y + 24f;
+      Md3Type type = compact ? Md3Type.LABEL_MEDIUM : Md3Type.TITLE_SMALL;
+      int textColor = compact ? t.colors.onSurfaceVariant : t.colors.onSurface;
+      ClientUi.textFit(this.canvas, this.label(row.key), x + (compact ? 2f : 4f), textY, type,
+              w - swW - 18f, textColor);
 
       boolean on = SettingsValues.isOn(row.key);
       Md3Switch sw = this.switches.get(row.key);
@@ -1216,7 +1215,7 @@ public class ClientScreen extends Screen {
          this.lastSwitchOn.put(row.key, Boolean.valueOf(on));
       }
       sw.surface = this.controlSurface(t.colors.surfaceContainerHighest);
-      sw.setBounds(x + w - 54f, y + 8f, 54f, 32f);
+      sw.setBounds(x + w - swW, y + (compact ? 6f : 8f), swW, swH);
       sw.render(this.canvas, t, mouseX, mouseY, this.mouseDown, this.dt);
       sw.consumeClick();
 
@@ -1226,11 +1225,11 @@ public class ClientScreen extends Screen {
       box.x = x;
       box.y = y;
       box.w = w;
-      box.h = 48f;
-      box.ctrlX = x + w - 54f;
-      box.ctrlY = y + 8f;
-      box.ctrlW = 54f;
-      box.ctrlH = 32f;
+      box.h = rowH;
+      box.ctrlX = x + w - swW;
+      box.ctrlY = y + (compact ? 6f : 8f);
+      box.ctrlW = swW;
+      box.ctrlH = swH;
       this.boxes.add(box);
    }
 
@@ -1239,6 +1238,11 @@ public class ClientScreen extends Screen {
       switch (row.kind) {
          case SettingsSpec.K_VALUE:
             this.renderValueRow(t, row, x, y, w, h, mouseX, mouseY);
+            return;
+         case SettingsSpec.K_TOGGLE_INLINE:
+            // 1.0.3_18：卡片里的第二枚开关改成小号副行——字更小、开关更小、左边缩进，
+            // 读起来是「现代化字体」这张卡里的一个附属项，而不是另开的一个选项。
+            this.renderToggle(t, row, x, y, w, mouseX, mouseY, true);
             return;
          case SettingsSpec.K_COLOR:
             this.renderColorRow(t, row, x, y, w, h, mouseX, mouseY);
@@ -1261,7 +1265,9 @@ public class ClientScreen extends Screen {
       ClientUi.textFit(this.canvas, this.label(row.key), x + 4f, cy, Md3Type.TITLE_SMALL,
               w - 76f, t.colors.onSurface);
 
-      String value = SettingsValues.valueText(row.key);
+      String value = this.sliderKey == row.key
+              ? SettingsValues.previewText(row.key, this.sliderNorm)
+              : SettingsValues.valueText(row.key);
       float vw = this.canvas.textWidth(value, Md3Type.LABEL_MEDIUM);
       this.canvas.roundRect(x + w - vw - 18f, cy - 10f, vw + 14f, 20f, 10f,
               t.colors.secondaryContainer);
@@ -1281,15 +1287,25 @@ public class ClientScreen extends Screen {
       boolean hot = this.hover(mouseX, mouseY, sx, sy, sw, 32f);
       this.canvas.roundRect(sx, trackY, sw, 4f, 2f, t.colors.surfaceContainerHighest);
       if (norm > 0f) {
-         this.canvas.roundRect(sx, trackY, Math.max(4f, norm * sw), 4f, 2f, t.colors.primary);
+         if (t.gradient) {
+            this.canvas.gradientRoundRect(sx, trackY, Math.max(4f, norm * sw), 4f, 2f,
+                    t.accent1, t.accent2);
+         } else {
+            this.canvas.roundRect(sx, trackY, Math.max(4f, norm * sw), 4f, 2f, t.colors.primary);
+         }
       }
       float thumbX = sx + 7f + norm * Math.max(0f, sw - 14f);
       float thumbCenterY = trackY + 2f;
       if (hot || this.sliderKey == row.key) {
          this.canvas.roundRect(thumbX - 14f, thumbCenterY - 14f, 28f, 28f, 14f,
-                 Md3Colors.alpha(t.colors.primary, 0.10f));
+                 Md3Colors.alpha(t.gradient ? t.accent1 : t.colors.primary, 0.10f));
       }
-      this.canvas.roundRect(thumbX - 6f, thumbCenterY - 6f, 12f, 12f, 6f, t.colors.primary);
+      if (t.gradient) {
+         this.canvas.gradientRoundRect(thumbX - 6f, thumbCenterY - 6f, 12f, 12f, 6f,
+                 t.accent1, t.accent2);
+      } else {
+         this.canvas.roundRect(thumbX - 6f, thumbCenterY - 6f, 12f, 12f, 6f, t.colors.primary);
+      }
 
       RowBox box = new RowBox();
       box.kind = row.kind;
@@ -1381,9 +1397,17 @@ public class ClientScreen extends Screen {
       float ax = x + w - aw - 2f;
       float ah = 30f;
       boolean hot = this.hover(mouseX, mouseY, ax, cy - ah / 2f, aw, ah);
-      this.canvas.roundRect(ax, cy - ah / 2f, aw, ah, ah / 2f,
-              hot ? t.colors.primary : t.colors.primaryContainer);
-      this.canvas.icon(row.key == 45 ? "my_location" : "keyboard",
+      if (hot && t.gradient) {
+         // 1.0.3_26：动作按钮悬停时用 Soar 渐变（和 Soar 的 mod menu 按钮同一套观感）。
+         this.canvas.gradientRoundRect(ax, cy - ah / 2f, aw, ah, ah / 2f, t.accent1, t.accent2);
+      } else {
+         this.canvas.roundRect(ax, cy - ah / 2f, aw, ah, ah / 2f,
+                 hot ? t.colors.primary : t.colors.primaryContainer);
+      }
+      String actionIcon = row.key == 45 ? "my_location"
+              : ((row.key == SettingsSpec.THEME_COLOR)
+              ? "palette" : "keyboard");
+      this.canvas.icon(actionIcon,
               ax + 10f, cy - 9f, 18f, hot ? t.colors.onPrimary : t.colors.onPrimaryContainer);
       Md3Text.leftMiddle(this.canvas, ClientUi.fit(this.canvas, label, Md3Type.LABEL_MEDIUM,
               aw - 34f), ax + 32f, cy, Md3Type.LABEL_MEDIUM,
@@ -1412,6 +1436,13 @@ public class ClientScreen extends Screen {
          return;
       }
       this.menu.update(this.dt);
+      // 1.0.3_19：这个菜单（图二那种展开栏）之前用的是 Md3Surfaces.menu 的实心底色，
+      // 完全不跟「背景不透明度」，面板已经透成一片的时候它是块实心板。改成和右上角溢出菜单一套做法。
+      this.menu.surfaceColor = Md3Colors.composite(
+              Md3Colors.alpha(0x000000, this.menuVeil()),
+              this.panelSurface(t.colors.surfaceContainer));
+      this.menu.hasSurface = true;
+      this.menu.tintAlpha = ClientConfig.panelOpacity <= 0 ? 1 : ClientConfig.panelOpacity;
       this.menu.render(this.canvas, t, mouseX, mouseY);
    }
 
@@ -1439,6 +1470,205 @@ public class ClientScreen extends Screen {
          return tr("再次点击右上角菜单里的「重置所有设置」确认", "Open the overflow menu and choose Reset again to confirm");
       }
       return null;
+   }
+
+   /* ---- 1.0.3_26：Soar 渐变主题色板 ---- */
+
+   /** 小窗口下色板改成 3 行 12 个一页，避免色块被压成细条。 */
+   private int gradientPerPage() {
+      float cardH = Math.min(392f, this.height - 12f);
+      return cardH < 330f ? 12 : 16;
+   }
+
+   private void openGradientDialog() {
+      this.gradientDialog = true;
+      int per = this.gradientPerPage();
+      this.gradientPage = ClientConfig.gradientTheme
+              ? Math.max(0, Math.min((SoarAccents.count() - 1) / per, ClientConfig.gradientPreset / per))
+              : 0;
+      ClientUi.click();
+   }
+
+   private void renderGradientDialog(Md3Theme t, int mouseX, int mouseY) {
+      float cardW = Math.min(430f, this.width - 24f);
+      float cardH = Math.min(392f, this.height - 12f);
+      float x = (this.width - cardW) / 2f;
+      float y = (this.height - cardH) / 2f;
+      this.gradX = x;
+      this.gradY = y;
+      this.gradW = cardW;
+      this.gradH = cardH;
+
+      this.canvas.fill(0f, 0f, this.width, this.height,
+              Md3Colors.alpha(t.colors.scrim, 0.58f));
+      Md3Surfaces.dialog(this.canvas, t, x, y, cardW, cardH);
+
+      this.canvas.text(tr("推荐颜色", "Recommended colors"), x + 24f, y + 18f,
+              Md3Type.TITLE_MEDIUM, t.colors.onSurface);
+      this.canvas.text(tr("选择推荐渐变，或自定义纯色",
+                      "Pick a gradient or a custom color"),
+              x + 24f, y + 44f, Md3Type.BODY_SMALL, t.colors.onSurfaceVariant);
+
+      int count = SoarAccents.count();
+      int perPage = this.gradientPerPage();
+      int pages = (count + perPage - 1) / perPage;
+      if (this.gradientPage >= pages) {
+         this.gradientPage = pages - 1;
+      }
+      int cols = 4;
+      int rows = perPage / cols;
+      float innerW = cardW - 48f;
+      float gapX = 10f;
+      float navY = y + cardH - 16f - 38f;
+      // 1.0.3_26：色块下面还要放名称，网格必须整体收在底部导航栏上方，
+      // 否则小窗口最后一行名称会压在翻页箭头/按钮上。
+      float top = y + 64f;
+      float avail = Math.max(84f, navY - 10f - top);
+      float rowStep = avail / rows;
+      float chipW = (innerW - gapX * (cols - 1)) / cols;
+      float chipH = Math.max(14f, Math.min(30f, rowStep - 17f));
+      this.gradChipW = chipW;
+      this.gradChipH = chipH;
+      this.gradTop = top;
+      this.gradRowStep = rowStep;
+
+      int start = this.gradientPage * perPage;
+      for (int i = start; i < Math.min(count, start + perPage); i++) {
+         int local = i - start;
+         int col = local % cols;
+         int row = local / cols;
+         float bx = x + 24f + col * (chipW + gapX);
+         float by = top + row * rowStep;
+         SoarAccents.Accent accent = SoarAccents.get(i);
+         this.canvas.gradientRoundRect(bx, by, chipW, chipH, 8f, accent.color1, accent.color2);
+         boolean selected = ClientConfig.gradientTheme && ClientConfig.gradientPreset == i;
+         if (selected) {
+            this.canvas.strokeRoundRect(bx - 2f, by - 2f, chipW + 4f, chipH + 4f, 10f, 2f,
+                    t.colors.onSurface);
+            this.canvas.icon("check", bx + chipW - 20f, by + 4f, 14f, 0xFFFFFFFF);
+         }
+         if (ClientUi.hit(mouseX, mouseY, bx, by, chipW, chipH + 16f)) {
+            this.canvas.roundRect(bx, by, chipW, chipH, 8f,
+                    Md3Colors.alpha(0xFFFFFF, 0.10f));
+            this.canvas.strokeRoundRect(bx - 1f, by - 1f, chipW + 2f, chipH + 2f, 9f, 1f,
+                    Md3Colors.alpha(t.colors.onSurface, 0.55f));
+         }
+         Md3Text.centered(this.canvas,
+                 ClientUi.fit(this.canvas, accent.name(ClientConfig.langIndex()),
+                         Md3Type.LABEL_SMALL, chipW + 8f),
+                 bx + chipW / 2f, by + chipH + 10f, Md3Type.LABEL_SMALL,
+                 selected ? t.colors.onSurface : t.colors.onSurfaceVariant);
+      }
+
+      this.gradPrevX = x + 24f;
+      this.gradPrevY = navY;
+      this.gradPrevS = 34f;
+      this.gradNextX = x + 66f;
+      this.gradNextY = navY;
+      this.gradNextS = 34f;
+      boolean canPrev = this.gradientPage > 0;
+      boolean canNext = this.gradientPage < pages - 1;
+      this.canvas.roundRect(this.gradPrevX, this.gradPrevY, 34f, 34f, 17f,
+              canPrev ? t.colors.surfaceContainerHigh : t.colors.surfaceContainerLow);
+      this.canvas.icon("arrow_back", this.gradPrevX + 8f, this.gradPrevY + 8f, 18f,
+              canPrev ? t.colors.onSurface : Md3Paint.disabledContent(t.colors.onSurface));
+      this.canvas.roundRect(this.gradNextX, this.gradNextY, 34f, 34f, 17f,
+              canNext ? t.colors.surfaceContainerHigh : t.colors.surfaceContainerLow);
+      this.canvas.icon("arrow_forward", this.gradNextX + 8f, this.gradNextY + 8f, 18f,
+              canNext ? t.colors.onSurface : Md3Paint.disabledContent(t.colors.onSurface));
+      Md3Text.leftMiddle(this.canvas, (this.gradientPage + 1) + " / " + pages,
+              x + 110f, navY + 17f, Md3Type.LABEL_SMALL, t.colors.onSurfaceVariant);
+
+      float bh = 38f;
+      float bw = 100f;
+      float bx = x + cardW - 24f - bw;
+      float by = y + cardH - 16f - bh;
+      float rbw = 104f;
+      float rbx = bx - 8f - rbw;
+      boolean resetHot = ClientUi.hit(mouseX, mouseY, rbx, by, rbw, bh);
+      this.canvas.roundRect(rbx, by, rbw, bh, bh / 2f,
+              resetHot ? t.colors.surfaceContainerHighest : t.colors.surfaceContainerHigh);
+      this.canvas.strokeRoundRect(rbx, by, rbw, bh, bh / 2f, 1.2f,
+              Md3Colors.alpha(t.colors.outline, 0.9f));
+      Md3Text.centered(this.canvas, tr("自定义颜色", "Custom color"),
+              rbx + rbw / 2f, by + bh / 2f, Md3Type.LABEL_MEDIUM,
+              t.colors.onSurface);
+      if (t.gradient) {
+         this.canvas.gradientRoundRect(bx, by, bw, bh, bh / 2f, t.accent1, t.accent2);
+         if (ClientUi.hit(mouseX, mouseY, bx, by, bw, bh)) {
+            this.canvas.roundRect(bx, by, bw, bh, bh / 2f,
+                    Md3Colors.alpha(t.colors.onPrimary, 0.12f));
+         }
+      } else {
+         this.canvas.roundRect(bx, by, bw, bh, bh / 2f, t.colors.primary);
+      }
+      Md3Text.centered(this.canvas, tr("完成", "Done"), bx + bw / 2f, by + bh / 2f,
+              Md3Type.LABEL_LARGE, t.colors.onPrimary);
+
+      this.gradDoneX = bx;
+      this.gradDoneY = by;
+      this.gradDoneW = bw;
+      this.gradDoneH = bh;
+      this.gradResetX = rbx;
+      this.gradResetY = by;
+      this.gradResetW = rbw;
+      this.gradResetH = bh;
+   }
+
+   private void handleGradientClick(int mouseX, int mouseY) {
+      float x = this.gradX;
+      float y = this.gradY;
+      float cardW = this.gradW;
+      float cardH = this.gradH;
+      if (!ClientUi.hit(mouseX, mouseY, x, y, cardW, cardH)) {
+         this.gradientDialog = false;
+         return;
+      }
+      if (ClientUi.hit(mouseX, mouseY, this.gradDoneX, this.gradDoneY,
+              this.gradDoneW, this.gradDoneH)) {
+         this.gradientDialog = false;
+         ClientUi.click();
+         return;
+      }
+      if (ClientUi.hit(mouseX, mouseY, this.gradResetX, this.gradResetY,
+              this.gradResetW, this.gradResetH)) {
+         this.gradientDialog = false;
+         this.openPicker(SettingsSpec.THEME_COLOR);
+         ClientUi.click();
+         return;
+      }
+      int count = SoarAccents.count();
+      int perPage = this.gradientPerPage();
+      int pages = (count + perPage - 1) / perPage;
+      if (ClientUi.hit(mouseX, mouseY, this.gradPrevX, this.gradPrevY, this.gradPrevS, this.gradPrevS)) {
+         if (this.gradientPage > 0) {
+            this.gradientPage--;
+            ClientUi.click();
+         }
+         return;
+      }
+      if (ClientUi.hit(mouseX, mouseY, this.gradNextX, this.gradNextY, this.gradNextS, this.gradNextS)) {
+         if (this.gradientPage < pages - 1) {
+            this.gradientPage++;
+            ClientUi.click();
+         }
+         return;
+      }
+      int start = this.gradientPage * perPage;
+      for (int i = start; i < Math.min(count, start + perPage); i++) {
+         int local = i - start;
+         int col = local % 4;
+         int row = local / 4;
+         float bx = x + 24f + col * (this.gradChipW + 10f);
+         float by = this.gradTop + row * this.gradRowStep;
+         if (ClientUi.hit(mouseX, mouseY, bx, by, this.gradChipW, this.gradChipH + 16f)) {
+            ClientConfig.gradientTheme = true;
+            ClientConfig.gradientPreset = i;
+            ClientConfig.saveSoon();
+            ClientUi.click();
+            return;
+         }
+      }
    }
 
    private void renderColorDialog(Md3Theme t, int mouseX, int mouseY) {
@@ -1519,9 +1749,18 @@ public class ClientScreen extends Screen {
       float bx = x + cardW - 24f - bw;
       float by = y + cardH - 16f - bh;
       boolean hot = ClientUi.hit(mouseX, mouseY, bx, by, bw, bh);
-      this.canvas.roundRect(bx, by, bw, bh, bh / 2f,
-              hot ? Md3Colors.composite(Md3Colors.alpha(t.colors.onPrimary, 0.12f),
-                      t.colors.primary) : t.colors.primary);
+      if (t.gradient) {
+         // 1.0.3_26：拾色对话框的「完成」按钮也走 Soar 渐变。
+         this.canvas.gradientRoundRect(bx, by, bw, bh, bh / 2f, t.accent1, t.accent2);
+         if (hot) {
+            this.canvas.roundRect(bx, by, bw, bh, bh / 2f,
+                    Md3Colors.alpha(t.colors.onPrimary, 0.12f));
+         }
+      } else {
+         this.canvas.roundRect(bx, by, bw, bh, bh / 2f,
+                 hot ? Md3Colors.composite(Md3Colors.alpha(t.colors.onPrimary, 0.12f),
+                         t.colors.primary) : t.colors.primary);
+      }
       Md3Text.centered(this.canvas, tr("完成", "Done"), bx + bw / 2f, by + bh / 2f,
               Md3Type.LABEL_LARGE, t.colors.onPrimary);
    }
@@ -1655,6 +1894,8 @@ public class ClientScreen extends Screen {
 
    @Override
    protected void mouseClicked(int mouseX, int mouseY, int button) {
+      mouseX = UiScale.mouseX(mouseX, this.width);
+      mouseY = UiScale.mouseY(mouseY, this.height);
       if (this.openFrames < 3) {
          return;
       }
@@ -1696,9 +1937,19 @@ public class ClientScreen extends Screen {
          if (index >= 0) {
             SettingsValues.setCycle(this.menuKey, index);
             ClientConfig.saveSoon();
+            // 1.0.3_27：聊天/计分板样式影响原版透明度组是否显示，切换后立即重建详情页。
+            if (this.menuKey == SettingsSpec.CHAT_THEME || this.menuKey == SettingsSpec.SCORE_THEME) {
+               this.buildGroups();
+               this.detailGroup = this.detailGid >= 0 ? this.findGroup(this.detailGid) : null;
+            }
             ClientUi.click();
          }
          this.closeMenu();
+         return;
+      }
+
+      if (this.gradientDialog) {
+         this.handleGradientClick(mouseX, mouseY);
          return;
       }
 
@@ -1823,10 +2074,13 @@ public class ClientScreen extends Screen {
                this.sliderNorm = firstNorm;
                this.sliderStartX = mouseX;
                this.sliderStartNorm = firstNorm;
-               this.applyNormSmooth(box.key, firstNorm);
+               // UI 窗口尺寸只在松手时应用，拖动期间只移动滑块预览。
+               if (box.key != SettingsSpec.UI_SCALE) {
+                  this.applyNormSmooth(box.key, firstNorm);
+               }
                return;
             }
-         } else if (box.kind == SettingsSpec.K_TOGGLE) {
+         } else if (box.kind == SettingsSpec.K_TOGGLE || box.kind == SettingsSpec.K_TOGGLE_INLINE) {
             if (inside) {
                SettingsValues.toggle(box.key);
                this.syncSwitch(box.key);
@@ -1855,7 +2109,9 @@ public class ClientScreen extends Screen {
          this.openMenu(box.key, box);
          ClientUi.click();
       } else if (box.kind == SettingsSpec.K_ACTION) {
-         if (box.key == 45) {
+         if (box.key == SettingsSpec.THEME_COLOR) {
+            this.openGradientDialog();
+         } else if (box.key == 45) {
             this.crosshairEditor = true;
             this.editorDrag = -1;
             ClientUi.click();
@@ -1865,12 +2121,21 @@ public class ClientScreen extends Screen {
          } else if (box.key == SettingsSpec.SCORE_EDIT) {
             this.client.setScreen(new ScoreboardSettingsScreen(this));
             ClientUi.click();
+         } else if (box.key == SettingsSpec.CUSTOM_SELF_NAME_EDIT) {
+            this.client.setScreen(new NameTagSettingsScreen(this));
+            ClientUi.click();
          }
       }
    }
 
    @Override
    protected void mouseReleased(int mouseX, int mouseY, int button) {
+      mouseX = UiScale.mouseX(mouseX, this.width);
+      mouseY = UiScale.mouseY(mouseY, this.height);
+      // UI 窗口尺寸在拖动期间只预览，松手时才提交一次。
+      if (this.sliderKey == SettingsSpec.UI_SCALE) {
+         this.applyNormSmooth(SettingsSpec.UI_SCALE, this.sliderNorm);
+      }
       this.mouseDown = false;
       this.sliderKey = -1;
       this.scroll.release();
@@ -1880,6 +2145,8 @@ public class ClientScreen extends Screen {
 
    @Override
    protected void mouseDragged(int mouseX, int mouseY, int button, long mouseLastClicked) {
+      mouseX = UiScale.mouseX(mouseX, this.width);
+      mouseY = UiScale.mouseY(mouseY, this.height);
       this.mouseNowX = mouseX;
       this.mouseNowY = mouseY;
       if (this.pickerKey >= 0 && this.pickerDrag >= 0) {
@@ -1914,6 +2181,12 @@ public class ClientScreen extends Screen {
       if (this.appMenuOpen) {
          if (code == 1) {
             this.appMenuOpen = false;
+         }
+         return;
+      }
+      if (this.gradientDialog) {
+         if (code == 1) {
+            this.gradientDialog = false;
          }
          return;
       }
@@ -2012,6 +2285,10 @@ public class ClientScreen extends Screen {
       this.menuIndex = SettingsValues.cycleIndex(key);
       this.menu.items = SettingsValues.cycleNames(key);
       this.menu.selected = this.menuIndex;
+      // 1.0.3_26：HUD 背景样式有 10 项，小窗口下按可用高度压缩行高，避免菜单超出屏幕。
+      int itemCount = Math.max(1, this.menu.items.length);
+      this.menu.itemHeight = Math.min(40f,
+              Math.max(22f, (this.height - 16f - this.menu.padding * 2f) / itemCount));
       float width = Math.max(140f, box.ctrlW + 8f);
       float height = this.menu.height();
       float mx = box.ctrlX + box.ctrlW - width;
@@ -2037,7 +2314,13 @@ public class ClientScreen extends Screen {
    }
 
    private void openPicker(int key) {
+      // 1.0.3_28：从渐变色板的「自定义颜色」进入原版拾色器，只有真正落色时才切回纯色；
+      // 按 Esc 取消则保留原来的渐变。
       int color = SettingsValues.colorOf(key);
+      // 从渐变色板进自定义页时，先拿当前渐变的主色作为起点，和选中的推荐色保持一致。
+      if (key == SettingsSpec.THEME_COLOR && ClientConfig.gradientTheme) {
+         color = SoarAccents.get(ClientConfig.gradientPreset).color1;
+      }
       float[] hsv = SettingsValues.argbToHsv(color);
       this.pickerH = hsv[0];
       this.pickerS = hsv[1];
@@ -2117,6 +2400,9 @@ public class ClientScreen extends Screen {
 
    private void applyPicker() {
       if (this.pickerKey >= 0) {
+         if (this.pickerKey == SettingsSpec.THEME_COLOR) {
+            ClientConfig.gradientTheme = false;
+         }
          SettingsValues.setColor(this.pickerKey,
                  SettingsValues.hsvToArgb(this.pickerH, this.pickerS, this.pickerV, this.pickerA));
          ClientConfig.saveSoon();
@@ -2194,7 +2480,11 @@ public class ClientScreen extends Screen {
       // 否则 0~20 之类的范围会表现为“只能 5% 一跳”。
       float v = this.sliderStartNorm + (mouseX - this.sliderStartX) / track;
       this.sliderNorm = SettingsValues.clamp01(v);
-      this.applyNormSmooth(box.key, this.sliderNorm);
+      // 1.0.3：UI 窗口尺寸拖动时只移动滑块，松手才真正改 ClientConfig.uiScale，
+      // 避免拖拽过程中整个界面一边跳大小、鼠标坐标一边变。
+      if (box.key != SettingsSpec.UI_SCALE) {
+         this.applyNormSmooth(box.key, this.sliderNorm);
+      }
    }
 
    private void applyNormSmooth(int key, float norm) {
@@ -2250,7 +2540,12 @@ public class ClientScreen extends Screen {
    }
 
    private String actionText(int key) {
-      if (key == 45) {
+      if (key == SettingsSpec.THEME_COLOR) {
+         return ClientConfig.gradientTheme
+                 ? SoarAccents.get(ClientConfig.gradientPreset).name(ClientConfig.langIndex())
+                 : ClientConfig.toHex(ClientConfig.themeColor).toUpperCase();
+      }
+      if (key == 45 || key == SettingsSpec.CUSTOM_SELF_NAME_EDIT) {
          return tr("编辑", "Edit");
       }
       if (key == 64) {
@@ -2273,7 +2568,8 @@ public class ClientScreen extends Screen {
 
    @Override
    public boolean shouldPauseGame() {
-      return false;
+      // 1.0.3_30：让客户端设置页可以选择暂停单人游戏；默认开启。
+      return ClientConfig.pauseGameInSettings;
    }
 
    /* ------------------------------------------------------------------ */
@@ -2359,9 +2655,9 @@ public class ClientScreen extends Screen {
       float h;
    }
 
-   private static final class RowBox {
-      int kind;
-      int key;
+   public static final class RowBox {
+      public int kind;
+      public int key;
       float x;
       float y;
       float w;

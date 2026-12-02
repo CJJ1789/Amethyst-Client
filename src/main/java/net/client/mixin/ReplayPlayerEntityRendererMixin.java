@@ -63,5 +63,11 @@ public class ReplayPlayerEntityRendererMixin {
         model.rightSleeve.visible = true;
         model.leftPants.visible = true;
         model.rightPants.visible = true;
+        // 披风层还会检查 PlayerModelPart.CAPE。回放快照可能把 DataTracker#10
+        // 的部件位重置成 0，导致披风纹理明明有、cape 层却被跳过；每帧重开一次。
+        try {
+            player.getDataTracker().setProperty(10, Byte.valueOf((byte) 0x7F));
+        } catch (Throwable ignored) {
+        }
     }
 }

@@ -22,6 +22,7 @@ import net.client.util.EnvCheck;
 import net.client.util.ClientLog;
 import net.client.util.ModrinthUpdater;
 import net.client.util.OptiFineUpdater;
+import net.client.ui.UiScale;
 import net.minecraft.client.gui.screen.Screen;
 import org.lwjgl.input.Mouse;
 
@@ -133,6 +134,8 @@ public class ModListScreen extends Screen {
 
    @Override
    public void render(int mouseX, int mouseY, float tickDelta) {
+      mouseX = UiScale.mouseX(mouseX, this.width);
+      mouseY = UiScale.mouseY(mouseY, this.height);
       long now = System.nanoTime();
       this.dt = this.lastNanos == 0L ? 0.016f : Math.min(0.05f, (now - this.lastNanos) / 1.0E9f);
       this.lastNanos = now;
@@ -318,6 +321,8 @@ public class ModListScreen extends Screen {
 
    @Override
    protected void mouseClicked(int mouseX, int mouseY, int button) {
+      mouseX = UiScale.mouseX(mouseX, this.width);
+      mouseY = UiScale.mouseY(mouseY, this.height);
       if (button == 0) {
          this.mouseDown = true;
       }
@@ -357,12 +362,16 @@ public class ModListScreen extends Screen {
 
    @Override
    protected void mouseReleased(int mouseX, int mouseY, int button) {
+      mouseX = UiScale.mouseX(mouseX, this.width);
+      mouseY = UiScale.mouseY(mouseY, this.height);
       this.mouseDown = false;
       this.scroll.release();
    }
 
    @Override
    protected void mouseDragged(int mouseX, int mouseY, int button, long lastClick) {
+      mouseX = UiScale.mouseX(mouseX, this.width);
+      mouseY = UiScale.mouseY(mouseY, this.height);
       if (this.scroll.dragging) {
          this.scroll.drag(mouseY, this.listY + 8f);
       }

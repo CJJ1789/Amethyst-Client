@@ -714,6 +714,11 @@ public final class CameraController {
      */
     public void syncFirstPersonHand() {
         if (client.options == null || isPathActive()) return;
+        // 回放里按过 F1：手的显隐听这份状态，别再被视角切换重新打开。
+        if (ReplayHud.isHidden()) {
+            setHandHidden(true);
+            return;
+        }
         if (mode != MODE_PLAYER) {
             setHandHidden(true);
             return;

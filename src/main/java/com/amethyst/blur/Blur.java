@@ -252,7 +252,7 @@ public class Blur implements ClientModInitializer {
         if (blur == null) {
             return;
         }
-        blur.config.radius = 12;
+        blur.config.radius = 0;
         blur.config.fadeTime = 200;
         blur.config.gradientStartColor = "75000000";
         blur.config.gradientEndColor = "75000000";

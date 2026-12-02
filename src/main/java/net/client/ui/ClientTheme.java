@@ -10,12 +10,15 @@ public final class ClientTheme {
 
    private static Md3Theme cached;
    private static int cachedColor = Integer.MIN_VALUE;
+   private static int cachedPreset = Integer.MIN_VALUE;
    private static boolean cachedLight;
+   private static boolean cachedGradient;
 
    /* 1.0.2_2：明暗切换 / 换主题色时做一段颜色过渡，不再一帧之内硬切。 */
    private static final float TRANSITION_MS = 220f;
    private static Md3ColorScheme fromScheme;
    private static Md3ColorScheme toScheme;
+   private static int fromA1, fromA2, toA1, toA2;
    private static long animStart;
    private static boolean animating;
 
@@ -25,36 +28,50 @@ public final class ClientTheme {
    public static Md3Theme get() {
       boolean light = ClientConfig.lightTheme;
       int color = ClientConfig.themeColor;
+      int preset = ClientConfig.gradientPreset;
+      boolean gradient = ClientConfig.gradientTheme;
       long now = System.nanoTime();
 
       if (animating) {
          float p = (now - animStart) / 1_000_000f / TRANSITION_MS;
          if (p >= 1f) {
             animating = false;
-            cached = new Md3Theme(toScheme, !light);
+            cached = new Md3Theme(toScheme, !light, toA1, toA2, gradient);
          } else {
-            cached = new Md3Theme(lerp(fromScheme, toScheme, ease(p)), !light);
+            float e = ease(p);
+            cached = new Md3Theme(lerp(fromScheme, toScheme, e), !light,
+                    Md3Colors.lerp(fromA1, toA1, e), Md3Colors.lerp(fromA2, toA2, e), gradient);
          }
          return cached;
       }
 
-      if (cached != null && cachedColor == color && cachedLight == light) {
+      if (cached != null && cachedColor == color && cachedLight == light
+              && cachedPreset == preset && cachedGradient == gradient) {
          return cached;
       }
 
-      Md3ColorScheme next = buildScheme(light, color);
+      Md3ColorScheme next = buildScheme(light, color, gradient, preset);
+      SoarAccents.Accent accent = SoarAccents.get(preset);
+      int a1 = gradient ? accent.color1 : color;
+      int a2 = gradient ? accent.color2 : color;
       if (cached == null) {
-         cached = new Md3Theme(next, !light);
+         cached = new Md3Theme(next, !light, a1, a2, gradient);
       } else {
          // 从当前真正显示的颜色开始，而不是从上一套的终点开始，连续切换也不会跳。
          fromScheme = cached.colors;
          toScheme = next;
+         fromA1 = cached.accent1;
+         fromA2 = cached.accent2;
+         toA1 = a1;
+         toA2 = a2;
          animStart = now;
          animating = true;
-         cached = new Md3Theme(fromScheme, !light);
+         cached = new Md3Theme(fromScheme, !light, fromA1, fromA2, gradient);
       }
       cachedColor = color;
+      cachedPreset = preset;
       cachedLight = light;
+      cachedGradient = gradient;
       return cached;
    }
 
@@ -64,32 +81,42 @@ public final class ClientTheme {
       return 1f - inv * inv * inv;
    }
 
-   private static Md3ColorScheme buildScheme(boolean light, int color) {
-      return build(light, color).colors;
-   }
-
-   public static boolean dark() {
-      return !ClientConfig.lightTheme;
-   }
-
-   private static Md3Theme build(boolean light, int color) {
+   private static Md3ColorScheme buildScheme(boolean light, int color, boolean gradient, int preset) {
       Md3ColorScheme scheme = light ? Md3ColorScheme.light() : Md3ColorScheme.dark();
-      if ((color & 0x00FFFFFF) != 0x006750A4) {
-         scheme.primary = color;
-         scheme.onPrimary = contrast(color);
-         scheme.primaryContainer = Md3Colors.composite(
-                 Md3Colors.alpha(color, light ? 0.18f : 0.30f), scheme.surfaceContainerHigh);
-         scheme.onPrimaryContainer = contrast(scheme.primaryContainer);
-         scheme.secondary = Md3Colors.composite(
-                 Md3Colors.alpha(color, light ? 0.38f : 0.32f), scheme.surface);
-         scheme.onSecondary = contrast(scheme.secondary);
-         scheme.secondaryContainer = Md3Colors.composite(
-                 Md3Colors.alpha(color, light ? 0.14f : 0.20f), scheme.surfaceContainerHighest);
-         scheme.onSecondaryContainer = contrast(scheme.secondaryContainer);
-         scheme.inversePrimary = Md3Colors.composite(
-                 Md3Colors.alpha(color, 0.45f), scheme.inverseSurface);
+      if (gradient) {
+         SoarAccents.Accent accent = SoarAccents.get(preset);
+         applySeed(scheme, light, accent.color1, accent.color2, true);
+      } else if ((color & 0x00FFFFFF) != 0x006750A4) {
+         applySeed(scheme, light, color, color, false);
       }
-      return new Md3Theme(scheme, !light);
+      return scheme;
+   }
+
+   /**
+    * 把一对主色塞进 M3 色板：primary 用起始色，secondary / tertiary 用结束色，
+    * 容器色则用带透明度的主色压到表面色上，保证亮暗两套主题都能读。
+    */
+   private static void applySeed(Md3ColorScheme scheme, boolean light, int c1, int c2, boolean gradient) {
+      scheme.primary = c1;
+      scheme.onPrimary = contrast(c1);
+      scheme.primaryContainer = Md3Colors.composite(
+              Md3Colors.alpha(c1, light ? 0.18f : 0.30f), scheme.surfaceContainerHigh);
+      scheme.onPrimaryContainer = contrast(scheme.primaryContainer);
+      scheme.secondary = Md3Colors.composite(
+              Md3Colors.alpha(c2, light ? 0.38f : 0.32f), scheme.surface);
+      scheme.onSecondary = contrast(scheme.secondary);
+      scheme.secondaryContainer = Md3Colors.composite(
+              Md3Colors.alpha(c2, light ? 0.14f : 0.20f), scheme.surfaceContainerHighest);
+      scheme.onSecondaryContainer = contrast(scheme.secondaryContainer);
+      scheme.inversePrimary = Md3Colors.composite(
+              Md3Colors.alpha(c2, 0.45f), scheme.inverseSurface);
+      if (gradient) {
+         scheme.tertiary = Md3Colors.composite(Md3Colors.alpha(c2, 0.70f), scheme.surface);
+         scheme.onTertiary = contrast(scheme.tertiary);
+         scheme.tertiaryContainer = Md3Colors.composite(
+                 Md3Colors.alpha(c2, light ? 0.16f : 0.24f), scheme.surfaceContainerHigh);
+         scheme.onTertiaryContainer = contrast(scheme.tertiaryContainer);
+      }
    }
 
    /** WCAG luminance pick: black ink on light fills, white ink on dark fills. */
@@ -162,5 +189,23 @@ public final class ClientTheme {
       int cg = Math.round(xg + (yg - xg) * t);
       int cb = Math.round(xb + (yb - xb) * t);
       return (ca << 24) | (cr << 16) | (cg << 8) | cb;
+   }
+
+   public static boolean dark() {
+      return !ClientConfig.lightTheme;
+   }
+
+   /** 当前生效的渐变起始色（单色方案下就是主题色本身）。 */
+   public static int accent1() {
+      return get().accent1;
+   }
+
+   /** 当前生效的渐变结束色（单色方案下等于 accent1）。 */
+   public static int accent2() {
+      return get().accent2;
+   }
+
+   public static boolean gradientOn() {
+      return get().gradient;
    }
 }

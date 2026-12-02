@@ -6,7 +6,17 @@ import java.io.File;
 import java.lang.reflect.Field;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
+import java.nio.file.StandardOpenOption;
+import java.nio.file.attribute.AclEntry;
+import java.nio.file.attribute.AclEntryPermission;
+import java.nio.file.attribute.AclEntryType;
+import java.nio.file.attribute.AclFileAttributeView;
+import java.nio.file.attribute.PosixFilePermission;
 import java.util.ArrayList;
+import java.util.Collections;
+import java.util.EnumSet;
 import java.util.List;
 import java.util.UUID;
 import net.client.mixin.SessionAccessor;
@@ -24,6 +34,7 @@ public final class Accounts {
    private static final List<Accounts.Account> LIST = new ArrayList<>();
    private static int current = -1;
    private static boolean loaded;
+   private static boolean loadFailed;
    private static boolean usingLauncher;
    private static Accounts.Account launcher;
    private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
@@ -231,57 +242,133 @@ public final class Accounts {
    }
 
    private static void load() {
-      if (!loaded) {
-         loaded = true;
-         captureLauncher();
+      if (loaded) {
+         return;
+      }
+      loaded = true;
+      captureLauncher();
 
+      File file = file();
+      if (!file.isFile()) {
+         return;
+      }
+      try {
+         String json = new String(Files.readAllBytes(file.toPath()), StandardCharsets.UTF_8);
+         Accounts.Saved saved = (Accounts.Saved)GSON.fromJson(json, Accounts.Saved.class);
+         if (saved == null) {
+            throw new java.io.IOException("账号文件内容为空");
+         }
+         if (saved.accounts != null) {
+            LIST.addAll(saved.accounts);
+         }
+
+         current = saved.current;
+         // 1.0.2：老版本写下的文件是 644，只在「下一次保存」时才被收紧。
+         // 读到就顺手修一次，别让 token 在磁盘上继续对同机其他账户可读。
+         tightenPermissions(file);
+      } catch (Throwable t) {
+         // 解析失败时先把原文件留一份，再继续用空列表；绝不能直接让下一次保存
+         // 用空列表覆盖掉用户原有的账号。原文件改名后保存会写新文件，旧数据仍可恢复。
+         quarantineCorrupt(file, t);
+      }
+   }
+
+   private static void quarantineCorrupt(File file, Throwable cause) {
+      File backup = new File(file.getParentFile(), file.getName() + ".corrupt-" + System.currentTimeMillis());
+      boolean backedUp = false;
+      try {
+         Files.copy(file.toPath(), backup.toPath(), StandardCopyOption.REPLACE_EXISTING);
+         tightenPermissions(backup);
+         backedUp = true;
+         ClientLog.warn("读取账号文件失败，原文件已备份到 " + backup.getName() + "，本次使用空列表", cause);
+      } catch (Throwable copyFailure) {
+         ClientLog.warn("读取账号文件失败，且无法备份原文件；为避免覆盖，本次不自动保存", cause);
+         ClientLog.warn("备份账号文件失败", copyFailure);
+         loadFailed = true;
+      }
+      if (backedUp) {
          try {
-            File file = file();
-            if (!file.isFile()) {
-               return;
-            }
-
-            String json = new String(Files.readAllBytes(file.toPath()), StandardCharsets.UTF_8);
-            Accounts.Saved saved = (Accounts.Saved)GSON.fromJson(json, Accounts.Saved.class);
-            if (saved != null) {
-               if (saved.accounts != null) {
-                  LIST.addAll(saved.accounts);
-               }
-
-               current = saved.current;
-               // 1.0.2：老版本写下的文件是 644，只在「下一次保存」时才被收紧。
-               // 读到就顺手修一次，别让 token 在磁盘上继续对同机其他账户可读。
-               tightenPermissions(file);
-            }
-         } catch (Exception var3) {
-            ClientLog.warn("读取账号文件失败，使用空列表", var3);
+            Files.deleteIfExists(file.toPath());
+         } catch (Throwable deleteFailure) {
+            // 副本已经存在时，原文件删不掉也没什么关系：保存会用原子替换覆盖它。
+            ClientLog.warn("删除损坏的账号文件失败", deleteFailure);
          }
       }
    }
 
    private static void save() {
+      if (loadFailed) {
+         ClientLog.warn("账号文件之前读取失败且无法备份，拒绝自动覆盖；请手动处理 config/client-accounts.json");
+         return;
+      }
+      File target = null;
+      File tmp = null;
       try {
          Accounts.Saved saved = new Accounts.Saved();
          saved.accounts = LIST;
          saved.current = current;
-         File target = file();
-         Files.write(target.toPath(), GSON.toJson(saved).getBytes(StandardCharsets.UTF_8));
-         // 1.0.2_18：文件里是 accessToken，默认 644 会让同机其它账户读到。
-         // 尽量收紧成 600（Windows / 不支持 POSIX 的文件系统上静默跳过）。
+         target = file();
+         tmp = new File(target.getPath() + ".tmp");
+         byte[] bytes = GSON.toJson(saved).getBytes(StandardCharsets.UTF_8);
+         Files.write(tmp.toPath(), bytes, StandardOpenOption.CREATE,
+               StandardOpenOption.TRUNCATE_EXISTING, StandardOpenOption.WRITE);
+         // 文件里是 accessToken，临时文件也要先收紧权限，再替换正式文件。
+         tightenPermissions(tmp);
+         if (target.isFile()) {
+            File backup = new File(target.getPath() + ".bak");
+            Files.copy(target.toPath(), backup.toPath(), StandardCopyOption.REPLACE_EXISTING);
+            tightenPermissions(backup);
+         }
+         try {
+            Files.move(tmp.toPath(), target.toPath(), StandardCopyOption.REPLACE_EXISTING,
+                  StandardCopyOption.ATOMIC_MOVE);
+         } catch (java.nio.file.AtomicMoveNotSupportedException ignored) {
+            Files.move(tmp.toPath(), target.toPath(), StandardCopyOption.REPLACE_EXISTING);
+         }
          tightenPermissions(target);
-      } catch (Exception var1) {
-         ClientLog.warn("保存账号文件失败", var1);
+      } catch (Throwable t) {
+         ClientLog.warn("保存账号文件失败", t);
+         if (tmp != null) {
+            try {
+               Files.deleteIfExists(tmp.toPath());
+            } catch (Throwable ignored) {
+            }
+         }
       }
    }
 
-   /** 1.0.2：把账号文件尽量收紧成 600；不支持 POSIX 时静默跳过。 */
+   /**
+    * 把账号文件收紧成「仅当前用户可读写」。
+    * POSIX 用 600；Windows 等 ACL 文件系统上改为只保留 owner 的完全控制项。
+    * 两者都不可用时只记录日志，不再静默跳过。
+    */
    private static void tightenPermissions(File target) {
+      Path path = target.toPath();
       try {
-         Files.setPosixFilePermissions(target.toPath(),
-               java.util.EnumSet.of(java.nio.file.attribute.PosixFilePermission.OWNER_READ,
-                     java.nio.file.attribute.PosixFilePermission.OWNER_WRITE));
-      } catch (UnsupportedOperationException | java.io.IOException | SecurityException ignored) {
-         // 非 POSIX 文件系统 / 无权限
+         Files.setPosixFilePermissions(path,
+               EnumSet.of(PosixFilePermission.OWNER_READ, PosixFilePermission.OWNER_WRITE));
+         return;
+      } catch (UnsupportedOperationException ignored) {
+         // Windows / FAT 等没有 POSIX 权限，继续尝试 ACL。
+      } catch (java.io.IOException | SecurityException e) {
+         ClientLog.warn("无法收紧账号文件权限（POSIX）: " + target, e);
+         return;
+      }
+
+      try {
+         AclFileAttributeView view = Files.getFileAttributeView(path, AclFileAttributeView.class);
+         if (view == null) {
+            ClientLog.warn("无法收紧账号文件权限：文件系统不支持 POSIX 或 ACL: " + target);
+            return;
+         }
+         AclEntry entry = AclEntry.newBuilder()
+               .setType(AclEntryType.ALLOW)
+               .setPrincipal(view.getOwner())
+               .setPermissions(EnumSet.allOf(AclEntryPermission.class))
+               .build();
+         view.setAcl(Collections.singletonList(entry));
+      } catch (Throwable t) {
+         ClientLog.warn("无法收紧账号文件权限（ACL）: " + target, t);
       }
    }
 

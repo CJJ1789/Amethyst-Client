@@ -39,7 +39,7 @@ public final class Md3Icons {
             }
             texture = Md3Gl.upload(image, true);
         } catch (Exception e) {
-            System.err.println("[MD3] icon atlas failed: " + e);
+            net.client.Client.LOGGER.warn("[MD3] 图标图集加载失败: {}", e.toString());
         }
     }
 

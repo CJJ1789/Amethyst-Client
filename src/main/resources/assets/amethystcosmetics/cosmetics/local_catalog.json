@@ -1,0 +1,1783 @@
+{
+ "capes": [
+  {
+   "name": "3_of_diamonds",
+   "texture": "capes/3_of_diamonds.png",
+   "scale": 1.0
+  },
+  {
+   "name": "8bit_ice_mountains",
+   "texture": "capes/8bit_ice_mountains.png",
+   "scale": 1.0
+  },
+  {
+   "name": "8bit_night_city",
+   "texture": "capes/8bit_night_city.png",
+   "scale": 1.0
+  },
+  {
+   "name": "8bit_snowy_volcano",
+   "texture": "capes/8bit_snowy_volcano.png",
+   "scale": 1.0
+  },
+  {
+   "name": "8bit_sunset",
+   "texture": "capes/8bit_sunset.png",
+   "scale": 1.0
+  },
+  {
+   "name": "artifact",
+   "texture": "capes/artifact.png",
+   "scale": 1.0
+  },
+  {
+   "name": "battle_games_basic",
+   "texture": "capes/battle_games_basic.png",
+   "scale": 1.0
+  },
+  {
+   "name": "battle_games_gold",
+   "texture": "capes/battle_games_gold.png",
+   "scale": 1.0
+  },
+  {
+   "name": "battle_games_x",
+   "texture": "capes/battle_games_x.png",
+   "scale": 1.0
+  },
+  {
+   "name": "beach",
+   "texture": "capes/beach.png",
+   "scale": 1.0
+  },
+  {
+   "name": "bee",
+   "texture": "capes/bee.png",
+   "scale": 1.0
+  },
+  {
+   "name": "blue_turtle",
+   "texture": "capes/blue_turtle.png",
+   "scale": 1.0
+  },
+  {
+   "name": "cactus",
+   "texture": "capes/cactus.png",
+   "scale": 1.0
+  },
+  {
+   "name": "candy_stick",
+   "texture": "capes/candy_stick.png",
+   "scale": 1.0
+  },
+  {
+   "name": "castlebreaker",
+   "texture": "capes/castlebreaker.png",
+   "scale": 1.0
+  },
+  {
+   "name": "cat_emoticon",
+   "texture": "capes/cat_emoticon.png",
+   "scale": 1.0
+  },
+  {
+   "name": "cb_8bit_city",
+   "texture": "capes/cb_8bit_city.png",
+   "scale": 1.0
+  },
+  {
+   "name": "cb_8bit_mountains",
+   "texture": "capes/cb_8bit_mountains.png",
+   "scale": 1.0
+  },
+  {
+   "name": "cb_abstract",
+   "texture": "capes/cb_abstract.png",
+   "scale": 1.0
+  },
+  {
+   "name": "cb_black_purple_city",
+   "texture": "capes/cb_black_purple_city.png",
+   "scale": 1.0
+  },
+  {
+   "name": "cb_blue",
+   "texture": "capes/cb_blue.png",
+   "scale": 1.0
+  },
+  {
+   "name": "cb_blue_galaxy",
+   "texture": "capes/cb_blue_galaxy.png",
+   "scale": 1.0
+  },
+  {
+   "name": "cb_cherry_tree",
+   "texture": "capes/cb_cherry_tree.png",
+   "scale": 1.0
+  },
+  {
+   "name": "cb_chroma",
+   "texture": "capes/cb_chroma.png",
+   "scale": 1.0
+  },
+  {
+   "name": "cb_chroma_outline",
+   "texture": "capes/cb_chroma_outline.png",
+   "scale": 1.0
+  },
+  {
+   "name": "cb_contributor",
+   "texture": "capes/cb_contributor.png",
+   "scale": 1.0
+  },
+  {
+   "name": "cb_cosmetics_designer",
+   "texture": "capes/cb_cosmetics_designer.png",
+   "scale": 1.0
+  },
+  {
+   "name": "cb_cyan_galaxy",
+   "texture": "capes/cb_cyan_galaxy.png",
+   "scale": 1.0
+  },
+  {
+   "name": "cb_developer",
+   "texture": "capes/cb_developer.png",
+   "scale": 1.0
+  },
+  {
+   "name": "cb_droplets",
+   "texture": "capes/cb_droplets.png",
+   "scale": 1.0
+  },
+  {
+   "name": "cb_enderman",
+   "texture": "capes/cb_enderman.png",
+   "scale": 1.0
+  },
+  {
+   "name": "cb_famous",
+   "texture": "capes/cb_famous.png",
+   "scale": 1.0
+  },
+  {
+   "name": "cb_fan_club",
+   "texture": "capes/cb_fan_club.png",
+   "scale": 1.0
+  },
+  {
+   "name": "cb_forest",
+   "texture": "capes/cb_forest.png",
+   "scale": 1.0
+  },
+  {
+   "name": "cb_gold",
+   "texture": "capes/cb_gold.png",
+   "scale": 1.0
+  },
+  {
+   "name": "cb_golden_apple",
+   "texture": "capes/cb_golden_apple.png",
+   "scale": 1.0
+  },
+  {
+   "name": "cb_golden_yellow",
+   "texture": "capes/cb_golden_yellow.png",
+   "scale": 1.0
+  },
+  {
+   "name": "cb_green",
+   "texture": "capes/cb_green.png",
+   "scale": 1.0
+  },
+  {
+   "name": "cb_grey_galaxy",
+   "texture": "capes/cb_grey_galaxy.png",
+   "scale": 1.0
+  },
+  {
+   "name": "cb_helper",
+   "texture": "capes/cb_helper.png",
+   "scale": 1.0
+  },
+  {
+   "name": "cb_lands",
+   "texture": "capes/cb_lands.png",
+   "scale": 1.0
+  },
+  {
+   "name": "cb_landscape",
+   "texture": "capes/cb_landscape.png",
+   "scale": 1.0
+  },
+  {
+   "name": "cb_lights",
+   "texture": "capes/cb_lights.png",
+   "scale": 1.0
+  },
+  {
+   "name": "cb_lines",
+   "texture": "capes/cb_lines.png",
+   "scale": 1.0
+  },
+  {
+   "name": "cb_moderator",
+   "texture": "capes/cb_moderator.png",
+   "scale": 1.0
+  },
+  {
+   "name": "cb_mushroom",
+   "texture": "capes/cb_mushroom.png",
+   "scale": 1.0
+  },
+  {
+   "name": "cb_night",
+   "texture": "capes/cb_night.png",
+   "scale": 1.0
+  },
+  {
+   "name": "cb_night_cityscape",
+   "texture": "capes/cb_night_cityscape.png",
+   "scale": 1.0
+  },
+  {
+   "name": "cb_nitro",
+   "texture": "capes/cb_nitro.png",
+   "scale": 1.0
+  },
+  {
+   "name": "cb_no_connection",
+   "texture": "capes/cb_no_connection.png",
+   "scale": 1.0
+  },
+  {
+   "name": "cb_orange",
+   "texture": "capes/cb_orange.png",
+   "scale": 1.0
+  },
+  {
+   "name": "cb_orange_purple_city",
+   "texture": "capes/cb_orange_purple_city.png",
+   "scale": 1.0
+  },
+  {
+   "name": "cb_owner",
+   "texture": "capes/cb_owner.png",
+   "scale": 1.0
+  },
+  {
+   "name": "cb_partner",
+   "texture": "capes/cb_partner.png",
+   "scale": 1.0
+  },
+  {
+   "name": "cb_pink",
+   "texture": "capes/cb_pink.png",
+   "scale": 1.0
+  },
+  {
+   "name": "cb_pixels",
+   "texture": "capes/cb_pixels.png",
+   "scale": 1.0
+  },
+  {
+   "name": "cb_purple",
+   "texture": "capes/cb_purple.png",
+   "scale": 1.0
+  },
+  {
+   "name": "cb_purple_galaxy",
+   "texture": "capes/cb_purple_galaxy.png",
+   "scale": 1.0
+  },
+  {
+   "name": "cb_rainbow",
+   "texture": "capes/cb_rainbow.png",
+   "scale": 1.0
+  },
+  {
+   "name": "cb_red",
+   "texture": "capes/cb_red.png",
+   "scale": 1.0
+  },
+  {
+   "name": "cb_red_purple_city",
+   "texture": "capes/cb_red_purple_city.png",
+   "scale": 1.0
+  },
+  {
+   "name": "cb_red_sky",
+   "texture": "capes/cb_red_sky.png",
+   "scale": 1.0
+  },
+  {
+   "name": "cb_reflections",
+   "texture": "capes/cb_reflections.png",
+   "scale": 1.0
+  },
+  {
+   "name": "cb_sea",
+   "texture": "capes/cb_sea.png",
+   "scale": 1.0
+  },
+  {
+   "name": "cb_sea_sunset",
+   "texture": "capes/cb_sea_sunset.png",
+   "scale": 1.0
+  },
+  {
+   "name": "cb_sky",
+   "texture": "capes/cb_sky.png",
+   "scale": 1.0
+  },
+  {
+   "name": "cb_software",
+   "texture": "capes/cb_software.png",
+   "scale": 1.0
+  },
+  {
+   "name": "cb_solid_black",
+   "texture": "capes/cb_solid_black.png",
+   "scale": 1.0
+  },
+  {
+   "name": "cb_solid_red",
+   "texture": "capes/cb_solid_red.png",
+   "scale": 1.0
+  },
+  {
+   "name": "cb_solid_white",
+   "texture": "capes/cb_solid_white.png",
+   "scale": 1.0
+  },
+  {
+   "name": "cb_spruce",
+   "texture": "capes/cb_spruce.png",
+   "scale": 1.0
+  },
+  {
+   "name": "cb_streamer",
+   "texture": "capes/cb_streamer.png",
+   "scale": 1.0
+  },
+  {
+   "name": "cb_summer",
+   "texture": "capes/cb_summer.png",
+   "scale": 1.0
+  },
+  {
+   "name": "cb_supernova",
+   "texture": "capes/cb_supernova.png",
+   "scale": 1.0
+  },
+  {
+   "name": "cb_teal",
+   "texture": "capes/cb_teal.png",
+   "scale": 1.0
+  },
+  {
+   "name": "cb_tokyo",
+   "texture": "capes/cb_tokyo.png",
+   "scale": 1.0
+  },
+  {
+   "name": "cb_ultra_red",
+   "texture": "capes/cb_ultra_red.png",
+   "scale": 1.0
+  },
+  {
+   "name": "cb_vampire",
+   "texture": "capes/cb_vampire.png",
+   "scale": 1.0
+  },
+  {
+   "name": "cb_vip",
+   "texture": "capes/cb_vip.png",
+   "scale": 1.0
+  },
+  {
+   "name": "cb_waves",
+   "texture": "capes/cb_waves.png",
+   "scale": 1.0
+  },
+  {
+   "name": "cb_white_purple_city",
+   "texture": "capes/cb_white_purple_city.png",
+   "scale": 1.0
+  },
+  {
+   "name": "cb_winter",
+   "texture": "capes/cb_winter.png",
+   "scale": 1.0
+  },
+  {
+   "name": "cb_yellow",
+   "texture": "capes/cb_yellow.png",
+   "scale": 1.0
+  },
+  {
+   "name": "cb_yellow_galaxy",
+   "texture": "capes/cb_yellow_galaxy.png",
+   "scale": 1.0
+  },
+  {
+   "name": "cb_youtuber",
+   "texture": "capes/cb_youtuber.png",
+   "scale": 1.0
+  },
+  {
+   "name": "chatty",
+   "texture": "capes/chatty.png",
+   "scale": 1.0
+  },
+  {
+   "name": "cheatbreaker",
+   "texture": "capes/cheatbreaker.png",
+   "scale": 1.0
+  },
+  {
+   "name": "cherry_tree",
+   "texture": "capes/cherry_tree.png",
+   "scale": 1.0
+  },
+  {
+   "name": "chess_pawn",
+   "texture": "capes/chess_pawn.png",
+   "scale": 1.0
+  },
+  {
+   "name": "cold_basic",
+   "texture": "capes/cold_basic.png",
+   "scale": 1.0
+  },
+  {
+   "name": "cold_night",
+   "texture": "capes/cold_night.png",
+   "scale": 1.0
+  },
+  {
+   "name": "cold_stark",
+   "texture": "capes/cold_stark.png",
+   "scale": 1.0
+  },
+  {
+   "name": "cow_abduction",
+   "texture": "capes/cow_abduction.png",
+   "scale": 1.0
+  },
+  {
+   "name": "creeper",
+   "texture": "capes/creeper.png",
+   "scale": 1.0
+  },
+  {
+   "name": "crown",
+   "texture": "capes/crown.png",
+   "scale": 1.0
+  },
+  {
+   "name": "dark_cb_frame",
+   "texture": "capes/dark_cb_frame.png",
+   "scale": 1.0
+  },
+  {
+   "name": "dark_hardcore_gray",
+   "texture": "capes/dark_hardcore_gray.png",
+   "scale": 1.0
+  },
+  {
+   "name": "dark_hardcore_red",
+   "texture": "capes/dark_hardcore_red.png",
+   "scale": 1.0
+  },
+  {
+   "name": "dark_youtube_heart",
+   "texture": "capes/dark_youtube_heart.png",
+   "scale": 1.0
+  },
+  {
+   "name": "dealer",
+   "texture": "capes/dealer.png",
+   "scale": 1.0
+  },
+  {
+   "name": "diamond",
+   "texture": "capes/diamond.png",
+   "scale": 1.0
+  },
+  {
+   "name": "discord",
+   "texture": "capes/discord.png",
+   "scale": 1.0
+  },
+  {
+   "name": "emerald",
+   "texture": "capes/emerald.png",
+   "scale": 1.0
+  },
+  {
+   "name": "enchanting_table",
+   "texture": "capes/enchanting_table.png",
+   "scale": 1.0
+  },
+  {
+   "name": "enderman",
+   "texture": "capes/enderman.png",
+   "scale": 1.0
+  },
+  {
+   "name": "fire",
+   "texture": "capes/fire.png",
+   "scale": 1.0
+  },
+  {
+   "name": "fishing",
+   "texture": "capes/fishing.png",
+   "scale": 1.0
+  },
+  {
+   "name": "fishy_business",
+   "texture": "capes/fishy_business.png",
+   "scale": 1.0
+  },
+  {
+   "name": "flame",
+   "texture": "capes/flame.png",
+   "scale": 1.0
+  },
+  {
+   "name": "flower_golem",
+   "texture": "capes/flower_golem.png",
+   "scale": 1.0
+  },
+  {
+   "name": "fluffy",
+   "texture": "capes/fluffy.png",
+   "scale": 1.0
+  },
+  {
+   "name": "foggy_blue_cb",
+   "texture": "capes/foggy_blue_cb.png",
+   "scale": 1.0
+  },
+  {
+   "name": "foggy_red_cb",
+   "texture": "capes/foggy_red_cb.png",
+   "scale": 1.0
+  },
+  {
+   "name": "forest_house",
+   "texture": "capes/forest_house.png",
+   "scale": 1.0
+  },
+  {
+   "name": "frozen_hardcore_hearts",
+   "texture": "capes/frozen_hardcore_hearts.png",
+   "scale": 1.0
+  },
+  {
+   "name": "furnace",
+   "texture": "capes/furnace.png",
+   "scale": 1.0
+  },
+  {
+   "name": "futuristic_cb",
+   "texture": "capes/futuristic_cb.png",
+   "scale": 1.0
+  },
+  {
+   "name": "ghast",
+   "texture": "capes/ghast.png",
+   "scale": 1.0
+  },
+  {
+   "name": "gold_ingot",
+   "texture": "capes/gold_ingot.png",
+   "scale": 1.0
+  },
+  {
+   "name": "golden_apple",
+   "texture": "capes/golden_apple.png",
+   "scale": 1.0
+  },
+  {
+   "name": "golden_apple_black",
+   "texture": "capes/golden_apple_black.png",
+   "scale": 1.0
+  },
+  {
+   "name": "golden_apple_white",
+   "texture": "capes/golden_apple_white.png",
+   "scale": 1.0
+  },
+  {
+   "name": "goldenpvp_network_forest",
+   "texture": "capes/goldenpvp_network_forest.png",
+   "scale": 1.0
+  },
+  {
+   "name": "goldenpvp_network_sea",
+   "texture": "capes/goldenpvp_network_sea.png",
+   "scale": 1.0
+  },
+  {
+   "name": "grave_bane",
+   "texture": "capes/grave_bane.png",
+   "scale": 1.0
+  },
+  {
+   "name": "grin_emoticon",
+   "texture": "capes/grin_emoticon.png",
+   "scale": 1.0
+  },
+  {
+   "name": "half_a_heart",
+   "texture": "capes/half_a_heart.png",
+   "scale": 1.0
+  },
+  {
+   "name": "heart_emoticon",
+   "texture": "capes/heart_emoticon.png",
+   "scale": 1.0
+  },
+  {
+   "name": "holidays_tree",
+   "texture": "capes/holidays_tree.png",
+   "scale": 1.0
+  },
+  {
+   "name": "i_use_arch_btw",
+   "texture": "capes/i_use_arch_btw.png",
+   "scale": 1.0
+  },
+  {
+   "name": "instant_damage",
+   "texture": "capes/instant_damage.png",
+   "scale": 1.0
+  },
+  {
+   "name": "iron_ingot",
+   "texture": "capes/iron_ingot.png",
+   "scale": 1.0
+  },
+  {
+   "name": "lapis",
+   "texture": "capes/lapis.png",
+   "scale": 1.0
+  },
+  {
+   "name": "layers",
+   "texture": "capes/layers.png",
+   "scale": 1.0
+  },
+  {
+   "name": "light_bulb",
+   "texture": "capes/light_bulb.png",
+   "scale": 1.0
+  },
+  {
+   "name": "light_hardcore_red",
+   "texture": "capes/light_hardcore_red.png",
+   "scale": 1.0
+  },
+  {
+   "name": "lightning_rod",
+   "texture": "capes/lightning_rod.png",
+   "scale": 1.0
+  },
+  {
+   "name": "lightning_rod_artifact",
+   "texture": "capes/lightning_rod_artifact.png",
+   "scale": 1.0
+  },
+  {
+   "name": "lucky_block",
+   "texture": "capes/lucky_block.png",
+   "scale": 1.0
+  },
+  {
+   "name": "magma_cream",
+   "texture": "capes/magma_cream.png",
+   "scale": 1.0
+  },
+  {
+   "name": "matrix",
+   "texture": "capes/matrix.png",
+   "scale": 1.0
+  },
+  {
+   "name": "midnight",
+   "texture": "capes/midnight.png",
+   "scale": 1.0
+  },
+  {
+   "name": "minehq_hcteams_map_xii",
+   "texture": "capes/minehq_hcteams_map_xii.png",
+   "scale": 1.0
+  },
+  {
+   "name": "minehq_network_black",
+   "texture": "capes/minehq_network_black.png",
+   "scale": 1.0
+  },
+  {
+   "name": "minehq_network_white",
+   "texture": "capes/minehq_network_white.png",
+   "scale": 1.0
+  },
+  {
+   "name": "moon",
+   "texture": "capes/moon.png",
+   "scale": 1.0
+  },
+  {
+   "name": "mushroom",
+   "texture": "capes/mushroom.png",
+   "scale": 1.0
+  },
+  {
+   "name": "netherite",
+   "texture": "capes/netherite.png",
+   "scale": 1.0
+  },
+  {
+   "name": "nitro_booster",
+   "texture": "capes/nitro_booster.png",
+   "scale": 1.0
+  },
+  {
+   "name": "noir_rose",
+   "texture": "capes/noir_rose.png",
+   "scale": 1.0
+  },
+  {
+   "name": "ocb_youtube_famous",
+   "texture": "capes/ocb_youtube_famous.png",
+   "scale": 1.0
+  },
+  {
+   "name": "offline_cheatbreaker",
+   "texture": "capes/offline_cheatbreaker.png",
+   "scale": 1.0
+  },
+  {
+   "name": "og_cb_black",
+   "texture": "capes/og_cb_black.png",
+   "scale": 1.0
+  },
+  {
+   "name": "og_cb_blue",
+   "texture": "capes/og_cb_blue.png",
+   "scale": 1.0
+  },
+  {
+   "name": "og_cb_blue_outline",
+   "texture": "capes/og_cb_blue_outline.png",
+   "scale": 1.0
+  },
+  {
+   "name": "og_cb_green",
+   "texture": "capes/og_cb_green.png",
+   "scale": 1.0
+  },
+  {
+   "name": "og_cb_green_outline",
+   "texture": "capes/og_cb_green_outline.png",
+   "scale": 1.0
+  },
+  {
+   "name": "og_cb_red",
+   "texture": "capes/og_cb_red.png",
+   "scale": 1.0
+  },
+  {
+   "name": "og_cb_red_outline",
+   "texture": "capes/og_cb_red_outline.png",
+   "scale": 1.0
+  },
+  {
+   "name": "og_cb_vampire",
+   "texture": "capes/og_cb_vampire.png",
+   "scale": 1.0
+  },
+  {
+   "name": "og_cb_vampire_outline",
+   "texture": "capes/og_cb_vampire_outline.png",
+   "scale": 1.0
+  },
+  {
+   "name": "og_cb_white",
+   "texture": "capes/og_cb_white.png",
+   "scale": 1.0
+  },
+  {
+   "name": "panda",
+   "texture": "capes/panda.png",
+   "scale": 1.0
+  },
+  {
+   "name": "phantom",
+   "texture": "capes/phantom.png",
+   "scale": 1.0
+  },
+  {
+   "name": "pitch_black_cb",
+   "texture": "capes/pitch_black_cb.png",
+   "scale": 1.0
+  },
+  {
+   "name": "poison",
+   "texture": "capes/poison.png",
+   "scale": 1.0
+  },
+  {
+   "name": "polar_bear",
+   "texture": "capes/polar_bear.png",
+   "scale": 1.0
+  },
+  {
+   "name": "potion",
+   "texture": "capes/potion.png",
+   "scale": 1.0
+  },
+  {
+   "name": "prismatic_cb",
+   "texture": "capes/prismatic_cb.png",
+   "scale": 1.0
+  },
+  {
+   "name": "pumpkin",
+   "texture": "capes/pumpkin.png",
+   "scale": 1.0
+  },
+  {
+   "name": "pvprivals",
+   "texture": "capes/pvprivals.png",
+   "scale": 1.0
+  },
+  {
+   "name": "redstone",
+   "texture": "capes/redstone.png",
+   "scale": 1.0
+  },
+  {
+   "name": "rose",
+   "texture": "capes/rose.png",
+   "scale": 1.0
+  },
+  {
+   "name": "ruby",
+   "texture": "capes/ruby.png",
+   "scale": 1.0
+  },
+  {
+   "name": "sea_midnight",
+   "texture": "capes/sea_midnight.png",
+   "scale": 1.0
+  },
+  {
+   "name": "sea_shell",
+   "texture": "capes/sea_shell.png",
+   "scale": 1.0
+  },
+  {
+   "name": "sea_sunset",
+   "texture": "capes/sea_sunset.png",
+   "scale": 1.0
+  },
+  {
+   "name": "shield",
+   "texture": "capes/shield.png",
+   "scale": 1.0
+  },
+  {
+   "name": "ship",
+   "texture": "capes/ship.png",
+   "scale": 1.0
+  },
+  {
+   "name": "shock_emoticon",
+   "texture": "capes/shock_emoticon.png",
+   "scale": 1.0
+  },
+  {
+   "name": "shulker",
+   "texture": "capes/shulker.png",
+   "scale": 1.0
+  },
+  {
+   "name": "smily_emoticon",
+   "texture": "capes/smily_emoticon.png",
+   "scale": 1.0
+  },
+  {
+   "name": "snowball",
+   "texture": "capes/snowball.png",
+   "scale": 1.0
+  },
+  {
+   "name": "snowy_mountains",
+   "texture": "capes/snowy_mountains.png",
+   "scale": 1.0
+  },
+  {
+   "name": "soup",
+   "texture": "capes/soup.png",
+   "scale": 1.0
+  },
+  {
+   "name": "space_invaders",
+   "texture": "capes/space_invaders.png",
+   "scale": 1.0
+  },
+  {
+   "name": "starry_night",
+   "texture": "capes/starry_night.png",
+   "scale": 1.0
+  },
+  {
+   "name": "sunset",
+   "texture": "capes/sunset.png",
+   "scale": 1.0
+  },
+  {
+   "name": "sword",
+   "texture": "capes/sword.png",
+   "scale": 1.0
+  },
+  {
+   "name": "tiktok",
+   "texture": "capes/tiktok.png",
+   "scale": 1.0
+  },
+  {
+   "name": "tiktok_famous",
+   "texture": "capes/tiktok_famous.png",
+   "scale": 1.0
+  },
+  {
+   "name": "totem",
+   "texture": "capes/totem.png",
+   "scale": 1.0
+  },
+  {
+   "name": "turtle",
+   "texture": "capes/turtle.png",
+   "scale": 1.0
+  },
+  {
+   "name": "twitch",
+   "texture": "capes/twitch.png",
+   "scale": 1.0
+  },
+  {
+   "name": "twitch_famous",
+   "texture": "capes/twitch_famous.png",
+   "scale": 1.0
+  },
+  {
+   "name": "ultra_network_black",
+   "texture": "capes/ultra_network_black.png",
+   "scale": 1.0
+  },
+  {
+   "name": "ultra_network_white",
+   "texture": "capes/ultra_network_white.png",
+   "scale": 1.0
+  },
+  {
+   "name": "unicycle_frog",
+   "texture": "capes/unicycle_frog.png",
+   "scale": 1.0
+  },
+  {
+   "name": "volcano",
+   "texture": "capes/volcano.png",
+   "scale": 1.0
+  },
+  {
+   "name": "wild_cb",
+   "texture": "capes/wild_cb.png",
+   "scale": 1.0
+  },
+  {
+   "name": "wither",
+   "texture": "capes/wither.png",
+   "scale": 1.0
+  },
+  {
+   "name": "youtube",
+   "texture": "capes/youtube.png",
+   "scale": 1.0
+  },
+  {
+   "name": "youtube_famous",
+   "texture": "capes/youtube_famous.png",
+   "scale": 1.0
+  },
+  {
+   "name": "youtube_white",
+   "texture": "capes/youtube_white.png",
+   "scale": 1.0
+  },
+  {
+   "name": "ziblacking",
+   "texture": "capes/ziblacking.png",
+   "scale": 1.0
+  }
+ ],
+ "wings": [
+  {
+   "name": "autumn",
+   "texture": "wings/autumn.png",
+   "scale": 1.0
+  },
+  {
+   "name": "baby_purple",
+   "texture": "wings/baby_purple.png",
+   "scale": 1.0
+  },
+  {
+   "name": "beach_wings",
+   "texture": "wings/beach_wings.png",
+   "scale": 1.0
+  },
+  {
+   "name": "black",
+   "texture": "wings/black.png",
+   "scale": 1.0
+  },
+  {
+   "name": "black_outline",
+   "texture": "wings/black_outline.png",
+   "scale": 1.0
+  },
+  {
+   "name": "blood",
+   "texture": "wings/blood.png",
+   "scale": 1.0
+  },
+  {
+   "name": "blue",
+   "texture": "wings/blue.png",
+   "scale": 1.0
+  },
+  {
+   "name": "blue_and_white",
+   "texture": "wings/blue_and_white.png",
+   "scale": 1.0
+  },
+  {
+   "name": "blue_galaxy",
+   "texture": "wings/blue_galaxy.png",
+   "scale": 1.0
+  },
+  {
+   "name": "blue_hearts",
+   "texture": "wings/blue_hearts.png",
+   "scale": 1.0
+  },
+  {
+   "name": "blue_stripes",
+   "texture": "wings/blue_stripes.png",
+   "scale": 1.0
+  },
+  {
+   "name": "bone",
+   "texture": "wings/bone.png",
+   "scale": 1.0
+  },
+  {
+   "name": "bone_blue",
+   "texture": "wings/bone_blue.png",
+   "scale": 1.0
+  },
+  {
+   "name": "bone_dark_red",
+   "texture": "wings/bone_dark_red.png",
+   "scale": 1.0
+  },
+  {
+   "name": "bone_green",
+   "texture": "wings/bone_green.png",
+   "scale": 1.0
+  },
+  {
+   "name": "bone_grey",
+   "texture": "wings/bone_grey.png",
+   "scale": 1.0
+  },
+  {
+   "name": "bone_light_green",
+   "texture": "wings/bone_light_green.png",
+   "scale": 1.0
+  },
+  {
+   "name": "bone_purple",
+   "texture": "wings/bone_purple.png",
+   "scale": 1.0
+  },
+  {
+   "name": "bone_red",
+   "texture": "wings/bone_red.png",
+   "scale": 1.0
+  },
+  {
+   "name": "butterfly_blue",
+   "texture": "wings/butterfly_blue.png",
+   "scale": 1.0
+  },
+  {
+   "name": "butterfly_green",
+   "texture": "wings/butterfly_green.png",
+   "scale": 1.0
+  },
+  {
+   "name": "butterfly_light_red",
+   "texture": "wings/butterfly_light_red.png",
+   "scale": 1.0
+  },
+  {
+   "name": "butterfly_pink",
+   "texture": "wings/butterfly_pink.png",
+   "scale": 1.0
+  },
+  {
+   "name": "butterfly_pink_gradient",
+   "texture": "wings/butterfly_pink_gradient.png",
+   "scale": 1.0
+  },
+  {
+   "name": "butterfly_purple",
+   "texture": "wings/butterfly_purple.png",
+   "scale": 1.0
+  },
+  {
+   "name": "butterfly_purple_gradient",
+   "texture": "wings/butterfly_purple_gradient.png",
+   "scale": 1.0
+  },
+  {
+   "name": "butterfly_rainbow",
+   "texture": "wings/butterfly_rainbow.png",
+   "scale": 1.0
+  },
+  {
+   "name": "butterfly_red",
+   "texture": "wings/butterfly_red.png",
+   "scale": 1.0
+  },
+  {
+   "name": "butterfly_yellow",
+   "texture": "wings/butterfly_yellow.png",
+   "scale": 1.0
+  },
+  {
+   "name": "camo_green",
+   "texture": "wings/camo_green.png",
+   "scale": 1.0
+  },
+  {
+   "name": "cheese",
+   "texture": "wings/cheese.png",
+   "scale": 1.0
+  },
+  {
+   "name": "christmas",
+   "texture": "wings/christmas.png",
+   "scale": 1.0
+  },
+  {
+   "name": "cloudy_black",
+   "texture": "wings/cloudy_black.png",
+   "scale": 1.0
+  },
+  {
+   "name": "cloudy_blue",
+   "texture": "wings/cloudy_blue.png",
+   "scale": 1.0
+  },
+  {
+   "name": "cloudy_dim_red",
+   "texture": "wings/cloudy_dim_red.png",
+   "scale": 1.0
+  },
+  {
+   "name": "cloudy_green",
+   "texture": "wings/cloudy_green.png",
+   "scale": 1.0
+  },
+  {
+   "name": "cloudy_grey",
+   "texture": "wings/cloudy_grey.png",
+   "scale": 1.0
+  },
+  {
+   "name": "cloudy_orange",
+   "texture": "wings/cloudy_orange.png",
+   "scale": 1.0
+  },
+  {
+   "name": "cloudy_purple",
+   "texture": "wings/cloudy_purple.png",
+   "scale": 1.0
+  },
+  {
+   "name": "cloudy_red",
+   "texture": "wings/cloudy_red.png",
+   "scale": 1.0
+  },
+  {
+   "name": "cloudy_white",
+   "texture": "wings/cloudy_white.png",
+   "scale": 1.0
+  },
+  {
+   "name": "cloudy_yellow",
+   "texture": "wings/cloudy_yellow.png",
+   "scale": 1.0
+  },
+  {
+   "name": "cyan_galaxy",
+   "texture": "wings/cyan_galaxy.png",
+   "scale": 1.0
+  },
+  {
+   "name": "cyan_stripes",
+   "texture": "wings/cyan_stripes.png",
+   "scale": 1.0
+  },
+  {
+   "name": "dark_blood",
+   "texture": "wings/dark_blood.png",
+   "scale": 1.0
+  },
+  {
+   "name": "dark_blue",
+   "texture": "wings/dark_blue.png",
+   "scale": 1.0
+  },
+  {
+   "name": "dark_blue_galaxy",
+   "texture": "wings/dark_blue_galaxy.png",
+   "scale": 1.0
+  },
+  {
+   "name": "dark_blue_outline",
+   "texture": "wings/dark_blue_outline.png",
+   "scale": 1.0
+  },
+  {
+   "name": "dark_camo_green_outline",
+   "texture": "wings/dark_camo_green_outline.png",
+   "scale": 1.0
+  },
+  {
+   "name": "dark_nitro_booster",
+   "texture": "wings/dark_nitro_booster.png",
+   "scale": 1.0
+  },
+  {
+   "name": "dark_purple",
+   "texture": "wings/dark_purple.png",
+   "scale": 1.0
+  },
+  {
+   "name": "dark_red",
+   "texture": "wings/dark_red.png",
+   "scale": 1.0
+  },
+  {
+   "name": "dark_red_galaxy",
+   "texture": "wings/dark_red_galaxy.png",
+   "scale": 1.0
+  },
+  {
+   "name": "dim_blue",
+   "texture": "wings/dim_blue.png",
+   "scale": 1.0
+  },
+  {
+   "name": "dim_blue_stripes",
+   "texture": "wings/dim_blue_stripes.png",
+   "scale": 1.0
+  },
+  {
+   "name": "dim_cyan_stripes",
+   "texture": "wings/dim_cyan_stripes.png",
+   "scale": 1.0
+  },
+  {
+   "name": "dim_green_stripes",
+   "texture": "wings/dim_green_stripes.png",
+   "scale": 1.0
+  },
+  {
+   "name": "dim_red_stripes",
+   "texture": "wings/dim_red_stripes.png",
+   "scale": 1.0
+  },
+  {
+   "name": "dragon_black",
+   "texture": "wings/dragon_black.png",
+   "scale": 1.0
+  },
+  {
+   "name": "dragon_blue",
+   "texture": "wings/dragon_blue.png",
+   "scale": 1.0
+  },
+  {
+   "name": "dragon_dark_blue",
+   "texture": "wings/dragon_dark_blue.png",
+   "scale": 1.0
+  },
+  {
+   "name": "dragon_green",
+   "texture": "wings/dragon_green.png",
+   "scale": 1.0
+  },
+  {
+   "name": "dragon_purple",
+   "texture": "wings/dragon_purple.png",
+   "scale": 1.0
+  },
+  {
+   "name": "dragon_red",
+   "texture": "wings/dragon_red.png",
+   "scale": 1.0
+  },
+  {
+   "name": "dragon_turquoise",
+   "texture": "wings/dragon_turquoise.png",
+   "scale": 1.0
+  },
+  {
+   "name": "dragon_yellow",
+   "texture": "wings/dragon_yellow.png",
+   "scale": 1.0
+  },
+  {
+   "name": "fiery_green",
+   "texture": "wings/fiery_green.png",
+   "scale": 1.0
+  },
+  {
+   "name": "fiery_red",
+   "texture": "wings/fiery_red.png",
+   "scale": 1.0
+  },
+  {
+   "name": "galaxy",
+   "texture": "wings/galaxy.png",
+   "scale": 1.0
+  },
+  {
+   "name": "ghost",
+   "texture": "wings/ghost.png",
+   "scale": 1.0
+  },
+  {
+   "name": "glowing_blue",
+   "texture": "wings/glowing_blue.png",
+   "scale": 1.0
+  },
+  {
+   "name": "glowing_green",
+   "texture": "wings/glowing_green.png",
+   "scale": 1.0
+  },
+  {
+   "name": "glowing_green_outline",
+   "texture": "wings/glowing_green_outline.png",
+   "scale": 1.0
+  },
+  {
+   "name": "glowing_red",
+   "texture": "wings/glowing_red.png",
+   "scale": 1.0
+  },
+  {
+   "name": "glowing_red_outline",
+   "texture": "wings/glowing_red_outline.png",
+   "scale": 1.0
+  },
+  {
+   "name": "glowing_red_stripes",
+   "texture": "wings/glowing_red_stripes.png",
+   "scale": 1.0
+  },
+  {
+   "name": "gold",
+   "texture": "wings/gold.png",
+   "scale": 1.0
+  },
+  {
+   "name": "green",
+   "texture": "wings/green.png",
+   "scale": 1.0
+  },
+  {
+   "name": "green_and_white",
+   "texture": "wings/green_and_white.png",
+   "scale": 1.0
+  },
+  {
+   "name": "green_galaxy",
+   "texture": "wings/green_galaxy.png",
+   "scale": 1.0
+  },
+  {
+   "name": "green_hearts",
+   "texture": "wings/green_hearts.png",
+   "scale": 1.0
+  },
+  {
+   "name": "green_stripes",
+   "texture": "wings/green_stripes.png",
+   "scale": 1.0
+  },
+  {
+   "name": "grey_stripes",
+   "texture": "wings/grey_stripes.png",
+   "scale": 1.0
+  },
+  {
+   "name": "ice",
+   "texture": "wings/ice.png",
+   "scale": 1.0
+  },
+  {
+   "name": "ice_spikes",
+   "texture": "wings/ice_spikes.png",
+   "scale": 1.0
+  },
+  {
+   "name": "indigo",
+   "texture": "wings/indigo.png",
+   "scale": 1.0
+  },
+  {
+   "name": "large_pixelated_blue_hearts",
+   "texture": "wings/large_pixelated_blue_hearts.png",
+   "scale": 1.0
+  },
+  {
+   "name": "large_pixelated_pink_hearts",
+   "texture": "wings/large_pixelated_pink_hearts.png",
+   "scale": 1.0
+  },
+  {
+   "name": "light_blue",
+   "texture": "wings/light_blue.png",
+   "scale": 1.0
+  },
+  {
+   "name": "light_blue_outline",
+   "texture": "wings/light_blue_outline.png",
+   "scale": 1.0
+  },
+  {
+   "name": "light_blue_stripes",
+   "texture": "wings/light_blue_stripes.png",
+   "scale": 1.0
+  },
+  {
+   "name": "light_cyan_stripes",
+   "texture": "wings/light_cyan_stripes.png",
+   "scale": 1.0
+  },
+  {
+   "name": "light_green_galaxy",
+   "texture": "wings/light_green_galaxy.png",
+   "scale": 1.0
+  },
+  {
+   "name": "light_green_outline",
+   "texture": "wings/light_green_outline.png",
+   "scale": 1.0
+  },
+  {
+   "name": "light_green_stripes",
+   "texture": "wings/light_green_stripes.png",
+   "scale": 1.0
+  },
+  {
+   "name": "light_magenta_stripes",
+   "texture": "wings/light_magenta_stripes.png",
+   "scale": 1.0
+  },
+  {
+   "name": "light_pink",
+   "texture": "wings/light_pink.png",
+   "scale": 1.0
+  },
+  {
+   "name": "light_purple_stripes",
+   "texture": "wings/light_purple_stripes.png",
+   "scale": 1.0
+  },
+  {
+   "name": "light_red_outline",
+   "texture": "wings/light_red_outline.png",
+   "scale": 1.0
+  },
+  {
+   "name": "light_red_stripes",
+   "texture": "wings/light_red_stripes.png",
+   "scale": 1.0
+  },
+  {
+   "name": "light_yellow_stripes",
+   "texture": "wings/light_yellow_stripes.png",
+   "scale": 1.0
+  },
+  {
+   "name": "lime_stripes",
+   "texture": "wings/lime_stripes.png",
+   "scale": 1.0
+  },
+  {
+   "name": "magenta_stripes",
+   "texture": "wings/magenta_stripes.png",
+   "scale": 1.0
+  },
+  {
+   "name": "mint",
+   "texture": "wings/mint.png",
+   "scale": 1.0
+  },
+  {
+   "name": "nitro_booster",
+   "texture": "wings/nitro_booster.png",
+   "scale": 1.0
+  },
+  {
+   "name": "orange",
+   "texture": "wings/orange.png",
+   "scale": 1.0
+  },
+  {
+   "name": "orange_galaxy",
+   "texture": "wings/orange_galaxy.png",
+   "scale": 1.0
+  },
+  {
+   "name": "orange_stripes",
+   "texture": "wings/orange_stripes.png",
+   "scale": 1.0
+  },
+  {
+   "name": "pink",
+   "texture": "wings/pink.png",
+   "scale": 1.0
+  },
+  {
+   "name": "pink_galaxy",
+   "texture": "wings/pink_galaxy.png",
+   "scale": 1.0
+  },
+  {
+   "name": "pink_hearts",
+   "texture": "wings/pink_hearts.png",
+   "scale": 1.0
+  },
+  {
+   "name": "pink_stripes",
+   "texture": "wings/pink_stripes.png",
+   "scale": 1.0
+  },
+  {
+   "name": "pixelated_blue_hearts",
+   "texture": "wings/pixelated_blue_hearts.png",
+   "scale": 1.0
+  },
+  {
+   "name": "pixelated_green_hearts",
+   "texture": "wings/pixelated_green_hearts.png",
+   "scale": 1.0
+  },
+  {
+   "name": "pixelated_red_hearts",
+   "texture": "wings/pixelated_red_hearts.png",
+   "scale": 1.0
+  },
+  {
+   "name": "prismatic",
+   "texture": "wings/prismatic.png",
+   "scale": 1.0
+  },
+  {
+   "name": "purple",
+   "texture": "wings/purple.png",
+   "scale": 1.0
+  },
+  {
+   "name": "purple_galaxy",
+   "texture": "wings/purple_galaxy.png",
+   "scale": 1.0
+  },
+  {
+   "name": "purple_stripes",
+   "texture": "wings/purple_stripes.png",
+   "scale": 1.0
+  },
+  {
+   "name": "rainbow_outline",
+   "texture": "wings/rainbow_outline.png",
+   "scale": 1.0
+  },
+  {
+   "name": "red",
+   "texture": "wings/red.png",
+   "scale": 1.0
+  },
+  {
+   "name": "red_and_white",
+   "texture": "wings/red_and_white.png",
+   "scale": 1.0
+  },
+  {
+   "name": "red_galaxy",
+   "texture": "wings/red_galaxy.png",
+   "scale": 1.0
+  },
+  {
+   "name": "red_hearts",
+   "texture": "wings/red_hearts.png",
+   "scale": 1.0
+  },
+  {
+   "name": "red_outline",
+   "texture": "wings/red_outline.png",
+   "scale": 1.0
+  },
+  {
+   "name": "red_stripes",
+   "texture": "wings/red_stripes.png",
+   "scale": 1.0
+  },
+  {
+   "name": "silver",
+   "texture": "wings/silver.png",
+   "scale": 1.0
+  },
+  {
+   "name": "smoky_blue",
+   "texture": "wings/smoky_blue.png",
+   "scale": 1.0
+  },
+  {
+   "name": "snowflake_ice",
+   "texture": "wings/snowflake_ice.png",
+   "scale": 1.0
+  },
+  {
+   "name": "solid_black",
+   "texture": "wings/solid_black.png",
+   "scale": 1.0
+  },
+  {
+   "name": "summer",
+   "texture": "wings/summer.png",
+   "scale": 1.0
+  },
+  {
+   "name": "the_end",
+   "texture": "wings/the_end.png",
+   "scale": 1.0
+  },
+  {
+   "name": "turquoise",
+   "texture": "wings/turquoise.png",
+   "scale": 1.0
+  },
+  {
+   "name": "vampire",
+   "texture": "wings/vampire.png",
+   "scale": 1.0
+  },
+  {
+   "name": "void",
+   "texture": "wings/void.png",
+   "scale": 1.0
+  },
+  {
+   "name": "white",
+   "texture": "wings/white.png",
+   "scale": 1.0
+  },
+  {
+   "name": "white_outline",
+   "texture": "wings/white_outline.png",
+   "scale": 1.0
+  },
+  {
+   "name": "yellow",
+   "texture": "wings/yellow.png",
+   "scale": 1.0
+  },
+  {
+   "name": "yellow_galaxy",
+   "texture": "wings/yellow_galaxy.png",
+   "scale": 1.0
+  },
+  {
+   "name": "yellow_stripes",
+   "texture": "wings/yellow_stripes.png",
+   "scale": 1.0
+  },
+  {
+   "name": "ziblacking_wings",
+   "texture": "wings/ziblacking_wings.png",
+   "scale": 1.0
+  }
+ ],
+ "hats": [
+  {
+   "name": "bear_ears",
+   "texture": "hats/bear_ears/ears.png",
+   "scale": 1.0
+  },
+  {
+   "name": "bunny_ears_headband",
+   "texture": "hats/bunny_ears_headband/headband.png",
+   "scale": 1.0
+  },
+  {
+   "name": "cb_bandana_black",
+   "texture": "hats/cb_bandana/cb_bandana_black.png",
+   "scale": 1.0
+  },
+  {
+   "name": "cb_bandana_blue",
+   "texture": "hats/cb_bandana/cb_bandana_blue.png",
+   "scale": 1.0
+  },
+  {
+   "name": "cb_bandana_red",
+   "texture": "hats/cb_bandana/cb_bandana_red.png",
+   "scale": 1.0
+  },
+  {
+   "name": "cb_birthday_blue",
+   "texture": "hats/cb_birthday/cb_birthday_blue.png",
+   "scale": 1.0
+  },
+  {
+   "name": "cb_birthday_pink",
+   "texture": "hats/cb_birthday/cb_birthday_pink.png",
+   "scale": 1.0
+  },
+  {
+   "name": "deal_with_it_sunglasses",
+   "texture": "hats/deal_with_it_sunglasses/front.png",
+   "scale": 1.0
+  },
+  {
+   "name": "horns",
+   "texture": "hats/horns/red_horns.png",
+   "scale": 1.0
+  }
+ ]
+}

@@ -88,7 +88,6 @@ public final class Lang {
       t("fogModify", "自定义雾", "Custom Fog");
       t("fogColor", "雾颜色", "Fog Color");
       t("fogDensity", "雾浓度", "Fog Density");
-      t("fogSkyFollow", "天空颜色跟随雾颜色", "Sky Color Follows Fog");
       t("highlightBlock", "方块高亮", "Block Highlight");
       t("highlightFill", "填充颜色", "Highlight Fill");
       t("highlightOutline", "边框颜色", "Highlight Outline");

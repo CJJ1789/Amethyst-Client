@@ -52,7 +52,10 @@ public final class ServerListPingFix {
                          .setDaemon(true).build());
          pool.allowCoreThreadTimeOut(true);
          executor = pool;
-         // Old jobs finish on their own; do not shutdownNow a list refresh.
+         // 旧池不再接新任务，但允许已经排队的任务跑完；idle 线程会按 60s 超时回收。
+         if (old != null) {
+            old.shutdown();
+         }
       }
    }
 
@@ -82,6 +85,7 @@ public final class ServerListPingFix {
       }
 
       RUNNING.incrementAndGet();
+      final java.util.concurrent.atomic.AtomicBoolean counted = new java.util.concurrent.atomic.AtomicBoolean(true);
       final Future<?> future;
       try {
          future = pool.submit(new Runnable() {
@@ -90,12 +94,16 @@ public final class ServerListPingFix {
                try {
                   task.run();
                } finally {
-                  RUNNING.decrementAndGet();
+                  if (counted.compareAndSet(true, false)) {
+                     RUNNING.decrementAndGet();
+                  }
                }
             }
          });
       } catch (RejectedExecutionException e) {
-         RUNNING.decrementAndGet();
+         if (counted.compareAndSet(true, false)) {
+            RUNNING.decrementAndGet();
+         }
          fail(server, "\u00a77Ping skipped");
          return CompletableFuture.completedFuture(null);
       }
@@ -103,8 +111,14 @@ public final class ServerListPingFix {
       TIMEOUT.schedule(new Runnable() {
          @Override
          public void run() {
+            boolean cancelled = false;
             if (!future.isDone()) {
-               future.cancel(true);
+               cancelled = future.cancel(true);
+            }
+            // FutureTask 被取消时 run() 可能永远不执行，原先的 finally 也就不会减计数。
+            // 这里在取消成功且任务自身还没减过时补一次；AtomicBoolean 保证只减一次。
+            if (cancelled && counted.compareAndSet(true, false)) {
+               RUNNING.decrementAndGet();
             }
             if (server.ping < 0L) {
                fail(server, "\u00a7cTimed out");

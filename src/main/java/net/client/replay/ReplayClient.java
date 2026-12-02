@@ -45,6 +45,7 @@ public class ReplayClient implements ClientModInitializer {
         MinecraftClient client = MinecraftClient.getInstance();
         recordingManager = new RecordingManager(client);
         renderManager = new RenderManager(client);
+        ReplayPaths.cleanupOrphanCache();
         LOGGER.info("回放子系统已加载：replays={} exports={}",
                 ReplayPaths.replaysDir().getAbsolutePath(),
                 ReplayPaths.exportsDir().getAbsolutePath());

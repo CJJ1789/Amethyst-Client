@@ -4,7 +4,6 @@ import net.client.ui.md3.render.Md3Canvas;
 import net.client.ui.md3.theme.Md3Theme;
 import net.client.ui.md3.theme.Md3Type;
 import net.client.ui.md3.widget.Md3Button;
-import net.client.AccountScreen;
 import net.client.Lang;
 import net.client.ClientConfig;
 import net.client.util.Accounts;
@@ -187,7 +186,8 @@ public class TitleScreenMixin {
       Screen screen = this.self();
       if (ClientUi.hit(mouseX, mouseY, this.lc$accountX, ICON_TOP, ICON, ICON)) {
          ClientUi.click();
-         client.setScreen(new AccountScreen(screen));
+         // 1.0.3_12：不再进多账号管理页，直接弹 Token 登录对话框。
+         client.setScreen(new net.client.AccountLoginScreen(screen, "token"));
          ci.cancel();
       } else if (client$hitRealms(mouseX, mouseY)) {
          ClientUi.click();

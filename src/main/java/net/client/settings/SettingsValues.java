@@ -18,11 +18,8 @@ public final class SettingsValues {
          case SettingsSpec.FOV_ON: return ClientConfig.fovClient;
          case SettingsSpec.GLINT_ON: return ClientConfig.customGlint;
          case SettingsSpec.FOG_ON: return ClientConfig.fogModify;
-         case SettingsSpec.FOG_SKY: return ClientConfig.fogSky;
          case SettingsSpec.HL_ON: return ClientConfig.highlightBlock;
          case SettingsSpec.NAME_ON: return ClientConfig.selfNameTag;
-         case SettingsSpec.CHAT_ON: return ClientConfig.chatBackground;
-         case SettingsSpec.SB_ON: return ClientConfig.scoreboardBackground;
          case SettingsSpec.WEATHER_ROOF: return ClientConfig.weatherThroughBlocks;
          case SettingsSpec.RAW_INPUT: return ClientConfig.rawInput;
          case SettingsSpec.TIME_ON: return ClientConfig.timeOverride;
@@ -46,8 +43,11 @@ public final class SettingsValues {
          case SettingsSpec.FREELOOK_ON: return ClientConfig.freelook;
          case SettingsSpec.DROP_REST: return ClientConfig.dropRest;
          case SettingsSpec.UI_OVERRIDE: return ClientConfig.uiOverride;
-         case SettingsSpec.BLUR_CHAT: return com.amethyst.blur.Blur.chatBlurValue();
          case SettingsSpec.MODERN_FONT: return ClientConfig.modernFont;
+         case SettingsSpec.FONT_SHADOW: return ClientConfig.fontShadow;
+         case SettingsSpec.PAUSE_GAME: return ClientConfig.pauseGameInSettings;
+         case SettingsSpec.CUSTOM_SELF_NAME: return ClientConfig.customSelfName;
+         case SettingsSpec.BLUR_CHAT: return com.amethyst.blur.Blur.chatBlurValue();
          case SettingsSpec.HIDE_PARTICLES: return ClientConfig.hideOwnParticles;
          case SettingsSpec.PARTICLE_ON: return ClientConfig.customParticles;
          case SettingsSpec.IME_FIX: return ClientConfig.imeFix;
@@ -60,6 +60,27 @@ public final class SettingsValues {
          case SettingsSpec.FOV_FLY_ON: return ClientConfig.fovFlyOn;
          case SettingsSpec.FOV_AIM_ON: return ClientConfig.fovAimOn;
          case SettingsSpec.FOV_WATER_ON: return ClientConfig.fovWaterOn;
+         case SettingsSpec.APPLE_ON: return ClientConfig.appleSkin;
+         case SettingsSpec.BLOOD_ON: return ClientConfig.bloodParticles;
+         case SettingsSpec.BLOOD_SOUND: return ClientConfig.bloodSound;
+         case SettingsSpec.BREAD_ON: return ClientConfig.breadcrumbs;
+         case SettingsSpec.JUMP_ON: return ClientConfig.jumpCircle;
+         case SettingsSpec.KILL_ON: return ClientConfig.killEffects;
+         case SettingsSpec.KILL_SOUND: return ClientConfig.killEffectSound;
+         case SettingsSpec.SLOW_SWING: return ClientConfig.slowSwing;
+         case SettingsSpec.CLICK_EFFECT: return ClientConfig.clickEffect;
+         case SettingsSpec.HOTBAR_ON: return ClientConfig.modernHotbar;
+         case SettingsSpec.HOTBAR_SMOOTH: return ClientConfig.hotbarSmooth;
+         case SettingsSpec.CHAT_HEIGHT_FIX: return ClientConfig.chatHeightFix;
+         case SettingsSpec.HL_ANIM: return ClientConfig.hlAnim;
+         case SettingsSpec.INV_ANIM: return ClientConfig.invAnimation;
+         case SettingsSpec.INV_POTION: return ClientConfig.invPreventPotion;
+         case SettingsSpec.INV_PARTICLE: return ClientConfig.uiParticles;
+         case SettingsSpec.OLD_ROD: return ClientConfig.oldRod;
+         case SettingsSpec.OLD_SNEAK: return ClientConfig.oldSneak;
+         case SettingsSpec.OLD_ARMOR: return ClientConfig.oldArmor;
+         case SettingsSpec.OLD_PUSH: return ClientConfig.oldPush;
+         case SettingsSpec.HL_DEPTH: return ClientConfig.hlDepth;
          default: return false;
       }
    }
@@ -69,11 +90,8 @@ public final class SettingsValues {
          case SettingsSpec.FOV_ON: ClientConfig.fovClient = !ClientConfig.fovClient; break;
          case SettingsSpec.GLINT_ON: ClientConfig.customGlint = !ClientConfig.customGlint; break;
          case SettingsSpec.FOG_ON: ClientConfig.fogModify = !ClientConfig.fogModify; break;
-         case SettingsSpec.FOG_SKY: ClientConfig.fogSky = !ClientConfig.fogSky; break;
          case SettingsSpec.HL_ON: ClientConfig.highlightBlock = !ClientConfig.highlightBlock; break;
          case SettingsSpec.NAME_ON: ClientConfig.selfNameTag = !ClientConfig.selfNameTag; break;
-         case SettingsSpec.CHAT_ON: ClientConfig.chatBackground = !ClientConfig.chatBackground; break;
-         case SettingsSpec.SB_ON: ClientConfig.scoreboardBackground = !ClientConfig.scoreboardBackground; break;
          case SettingsSpec.WEATHER_ROOF: ClientConfig.weatherThroughBlocks = !ClientConfig.weatherThroughBlocks; break;
          case SettingsSpec.RAW_INPUT: ClientConfig.rawInput = !ClientConfig.rawInput; break;
          case SettingsSpec.TIME_ON: ClientConfig.timeOverride = !ClientConfig.timeOverride; break;
@@ -97,6 +115,10 @@ public final class SettingsValues {
          case SettingsSpec.FREELOOK_ON: ClientConfig.freelook = !ClientConfig.freelook; break;
          case SettingsSpec.DROP_REST: ClientConfig.dropRest = !ClientConfig.dropRest; break;
          case SettingsSpec.UI_OVERRIDE: ClientConfig.uiOverride = !ClientConfig.uiOverride; ClientConfig.save(); break;
+         case SettingsSpec.MODERN_FONT: ClientConfig.modernFont = !ClientConfig.modernFont; break;
+         case SettingsSpec.FONT_SHADOW: ClientConfig.fontShadow = !ClientConfig.fontShadow; break;
+         case SettingsSpec.PAUSE_GAME: ClientConfig.pauseGameInSettings = !ClientConfig.pauseGameInSettings; break;
+         case SettingsSpec.CUSTOM_SELF_NAME: ClientConfig.customSelfName = !ClientConfig.customSelfName; break;
          case SettingsSpec.BLUR_CHAT: com.amethyst.blur.Blur.setChatBlur(!com.amethyst.blur.Blur.chatBlurValue()); break;
          case SettingsSpec.HIDE_PARTICLES: ClientConfig.hideOwnParticles = !ClientConfig.hideOwnParticles; break;
          case SettingsSpec.PARTICLE_ON: ClientConfig.customParticles = !ClientConfig.customParticles; break;
@@ -113,42 +135,83 @@ public final class SettingsValues {
          case SettingsSpec.FOV_FLY_ON: ClientConfig.fovFlyOn = !ClientConfig.fovFlyOn; break;
          case SettingsSpec.FOV_AIM_ON: ClientConfig.fovAimOn = !ClientConfig.fovAimOn; break;
          case SettingsSpec.FOV_WATER_ON: ClientConfig.fovWaterOn = !ClientConfig.fovWaterOn; break;
-         case SettingsSpec.MODERN_FONT: ClientConfig.modernFont = !ClientConfig.modernFont; break;
+         case SettingsSpec.APPLE_ON: ClientConfig.appleSkin = !ClientConfig.appleSkin; break;
+         case SettingsSpec.BLOOD_ON: ClientConfig.bloodParticles = !ClientConfig.bloodParticles; break;
+         case SettingsSpec.BLOOD_SOUND: ClientConfig.bloodSound = !ClientConfig.bloodSound; break;
+         case SettingsSpec.BREAD_ON: ClientConfig.breadcrumbs = !ClientConfig.breadcrumbs; break;
+         case SettingsSpec.JUMP_ON: ClientConfig.jumpCircle = !ClientConfig.jumpCircle; break;
+         case SettingsSpec.KILL_ON: ClientConfig.killEffects = !ClientConfig.killEffects; break;
+         case SettingsSpec.KILL_SOUND: ClientConfig.killEffectSound = !ClientConfig.killEffectSound; break;
+         case SettingsSpec.SLOW_SWING: ClientConfig.slowSwing = !ClientConfig.slowSwing; break;
+         case SettingsSpec.CLICK_EFFECT: ClientConfig.clickEffect = !ClientConfig.clickEffect; break;
+         case SettingsSpec.HOTBAR_ON: ClientConfig.modernHotbar = !ClientConfig.modernHotbar; break;
+         case SettingsSpec.HOTBAR_SMOOTH: ClientConfig.hotbarSmooth = !ClientConfig.hotbarSmooth; break;
+         case SettingsSpec.CHAT_HEIGHT_FIX: ClientConfig.chatHeightFix = !ClientConfig.chatHeightFix; break;
+         case SettingsSpec.HL_ANIM: ClientConfig.hlAnim = !ClientConfig.hlAnim; break;
+         case SettingsSpec.INV_ANIM: ClientConfig.invAnimation = !ClientConfig.invAnimation; break;
+         case SettingsSpec.INV_POTION: ClientConfig.invPreventPotion = !ClientConfig.invPreventPotion; break;
+         case SettingsSpec.INV_PARTICLE: ClientConfig.uiParticles = !ClientConfig.uiParticles; break;
+         case SettingsSpec.OLD_ROD: ClientConfig.oldRod = !ClientConfig.oldRod; break;
+         case SettingsSpec.OLD_SNEAK: ClientConfig.oldSneak = !ClientConfig.oldSneak; break;
+         case SettingsSpec.OLD_ARMOR: ClientConfig.oldArmor = !ClientConfig.oldArmor; break;
+         case SettingsSpec.OLD_PUSH: ClientConfig.oldPush = !ClientConfig.oldPush; break;
+         case SettingsSpec.HL_DEPTH: ClientConfig.hlDepth = !ClientConfig.hlDepth; break;
          default: break;
       }
    }
 
+   /**
+    * 拖动中的预览文本：UI 窗口尺寸松手才提交，但数字必须跟着滑块实时变，
+    * 否则用户没法知道自己正在调到多少。
+    */
+   public static String previewText(int key, float norm) {
+      if (key == SettingsSpec.UI_SCALE) {
+         float v = minOf(key) + norm * (maxOf(key) - minOf(key));
+         return String.format(java.util.Locale.US, "%.2fx", v);
+      }
+      return valueText(key);
+   }
+
    public static String valueText(int key) {
       switch (key) {
-         case SettingsSpec.FOV_GLOBAL: return String.format("%.0f%%", ClientConfig.fovGlobal * 100f);
-         case SettingsSpec.FOV_SPRINT: return String.format("%.0f", ClientConfig.fovSprint);
-         case SettingsSpec.FOV_SPEED: return String.format("%.0f", ClientConfig.fovSpeed);
-         case SettingsSpec.FOV_SLOW: return String.format("%.0f", ClientConfig.fovSlow);
-         case SettingsSpec.FOV_FLY: return String.format("%.0f", ClientConfig.fovFly);
-         case SettingsSpec.FOV_AIM: return String.format("%.0f", ClientConfig.fovAim);
-         case SettingsSpec.FOV_WATER: return String.format("%.0f", ClientConfig.fovWater);
-         case SettingsSpec.FOV_BASE: return String.format("%.0f", ClientConfig.fovBase);
-         case SettingsSpec.FOG_DENSITY: return String.format("%.2f", ClientConfig.fogDensity);
+         case SettingsSpec.FOV_GLOBAL: return String.format(java.util.Locale.US, "%.0f%%", ClientConfig.fovGlobal * 100f);
+         case SettingsSpec.FOV_SPRINT: return String.format(java.util.Locale.US, "%.0f", ClientConfig.fovSprint);
+         case SettingsSpec.FOV_SPEED: return String.format(java.util.Locale.US, "%.0f", ClientConfig.fovSpeed);
+         case SettingsSpec.FOV_SLOW: return String.format(java.util.Locale.US, "%.0f", ClientConfig.fovSlow);
+         case SettingsSpec.FOV_FLY: return String.format(java.util.Locale.US, "%.0f", ClientConfig.fovFly);
+         case SettingsSpec.FOV_AIM: return String.format(java.util.Locale.US, "%.0f", ClientConfig.fovAim);
+         case SettingsSpec.FOV_WATER: return String.format(java.util.Locale.US, "%.0f", ClientConfig.fovWater);
+         case SettingsSpec.FOV_BASE: return String.format(java.util.Locale.US, "%.0f", ClientConfig.fovBase);
+         case SettingsSpec.FOG_DENSITY: return String.format(java.util.Locale.US, "%.2f", ClientConfig.fogDensity);
          case SettingsSpec.TIME_TICKS: return ticksToClock(ClientConfig.timeTicks);
-         case SettingsSpec.BLUR_AMOUNT: return String.format("%.0f%%", ClientConfig.blurAmount * 100f);
+         case SettingsSpec.BLUR_AMOUNT: return String.format(java.util.Locale.US, "%.0f%%", ClientConfig.blurAmount * 100f);
          case SettingsSpec.SCREEN_DIM: return com.amethyst.blur.Blur.radiusValue() + "%";
          case SettingsSpec.PANEL_OPACITY: return ClientConfig.panelOpacity + "%";
+         case SettingsSpec.UI_SCALE: return String.format(java.util.Locale.US, "%.2fx", ClientConfig.uiScale);
          case SettingsSpec.FADE_TIME: return com.amethyst.blur.Blur.fadeTimeValue() + " ms";
          case SettingsSpec.AF_LIFE: return ClientConfig.afterimageLife + " ms";
-         case SettingsSpec.AF_STR: return String.format("%.2fx", ClientConfig.afterimageStrength);
+         case SettingsSpec.AF_STR: return String.format(java.util.Locale.US, "%.2fx", ClientConfig.afterimageStrength);
          case SettingsSpec.AF_LAYERS: return Integer.toString(ClientConfig.afterimageLayers);
          case SettingsSpec.FIRE_HEIGHT: return ClientConfig.fireHeight + "%";
          case SettingsSpec.HAND_FWD: return handText(ClientConfig.handForward);
          case SettingsSpec.HAND_RIGHT: return handText(ClientConfig.handRight);
          case SettingsSpec.HAND_UP: return handText(ClientConfig.handUp);
-         case SettingsSpec.CRIT_MULT: return String.format("%.1fx", ClientConfig.critParticleMultiplier);
-         case SettingsSpec.SHARP_MULT: return String.format("%.1fx", ClientConfig.sharpParticleMultiplier);
+         case SettingsSpec.CRIT_MULT: return String.format(java.util.Locale.US, "%.1fx", ClientConfig.critParticleMultiplier);
+         case SettingsSpec.SHARP_MULT: return String.format(java.util.Locale.US, "%.1fx", ClientConfig.sharpParticleMultiplier);
+         case SettingsSpec.BREAD_TIME: return ClientConfig.breadcrumbTime + " s";
+         case SettingsSpec.KILL_MULT: return String.format(java.util.Locale.US, "%.1fx", (float)ClientConfig.killEffectMultiplier);
+         case SettingsSpec.SLOW_SWING_DELAY: return String.format(java.util.Locale.US, "%.0f tick", (float)ClientConfig.slowSwingDelay);
+         case SettingsSpec.HL_FILL_ALPHA: return String.format(java.util.Locale.US, "%.0f%%", ClientConfig.hlFillAlpha * 100f);
+         case SettingsSpec.HL_OUTLINE_ALPHA: return String.format(java.util.Locale.US, "%.0f%%", ClientConfig.hlOutlineAlpha * 100f);
+         case SettingsSpec.HL_WIDTH: return String.format(java.util.Locale.US, "%.1f", ClientConfig.hlWidth);
+         case SettingsSpec.BREAD_SPACING: return String.format(java.util.Locale.US, "%.1f", ClientConfig.breadcrumbSpacing);
+         case SettingsSpec.BLOOD_MULT: return Integer.toString(ClientConfig.bloodMultiplier);
          default: return "";
       }
    }
 
    public static String handText(float v) {
-      return Math.abs(v) < 0.001f ? "0.00" : String.format("%+.2f", v);
+      return Math.abs(v) < 0.001f ? "0.00" : String.format(java.util.Locale.US, "%+.2f", v);
    }
 
    public static float minOf(int key) {
@@ -158,9 +221,10 @@ public final class SettingsValues {
          case SettingsSpec.FOV_BASE: return 30f;
          case SettingsSpec.FOG_DENSITY: return 0.5f;
          case SettingsSpec.TIME_TICKS: return 0f;
-         case SettingsSpec.BLUR_AMOUNT: return 0.05f;
+         case SettingsSpec.BLUR_AMOUNT: return 0.0f;
          case SettingsSpec.SCREEN_DIM: return 0f;
          case SettingsSpec.PANEL_OPACITY: return 0f;
+         case SettingsSpec.UI_SCALE: return 1.0f;
          case SettingsSpec.FADE_TIME: return 0f;
          case SettingsSpec.AF_LIFE: return 200f;
          case SettingsSpec.AF_STR: return 0.2f;
@@ -168,6 +232,13 @@ public final class SettingsValues {
          case SettingsSpec.FIRE_HEIGHT: return 0f;
          case SettingsSpec.HAND_FWD: case SettingsSpec.HAND_RIGHT: case SettingsSpec.HAND_UP: return -2f;
          case SettingsSpec.CRIT_MULT: case SettingsSpec.SHARP_MULT: return 0f;
+         case SettingsSpec.BREAD_TIME: return 1f;
+         case SettingsSpec.KILL_MULT: return 1f;
+         case SettingsSpec.SLOW_SWING_DELAY: return 2f;
+         case SettingsSpec.HL_FILL_ALPHA: case SettingsSpec.HL_OUTLINE_ALPHA: return 0f;
+         case SettingsSpec.HL_WIDTH: return 1f;
+         case SettingsSpec.BREAD_SPACING: return 0.1f;
+         case SettingsSpec.BLOOD_MULT: return 1f;
          default: return 0f;
       }
    }
@@ -182,6 +253,7 @@ public final class SettingsValues {
          case SettingsSpec.BLUR_AMOUNT: return 1f;
          case SettingsSpec.SCREEN_DIM: return 1f;
          case SettingsSpec.PANEL_OPACITY: return 100f;
+         case SettingsSpec.UI_SCALE: return 2f;
          case SettingsSpec.FADE_TIME: return 800f;
          case SettingsSpec.AF_LIFE: return 4000f;
          case SettingsSpec.AF_STR: return 2f;
@@ -189,6 +261,13 @@ public final class SettingsValues {
          case SettingsSpec.FIRE_HEIGHT: return 100f;
          case SettingsSpec.HAND_FWD: case SettingsSpec.HAND_RIGHT: case SettingsSpec.HAND_UP: return 2f;
          case SettingsSpec.CRIT_MULT: case SettingsSpec.SHARP_MULT: return 5f;
+         case SettingsSpec.BREAD_TIME: return 150f;
+         case SettingsSpec.KILL_MULT: return 10f;
+         case SettingsSpec.SLOW_SWING_DELAY: return 20f;
+         case SettingsSpec.HL_FILL_ALPHA: case SettingsSpec.HL_OUTLINE_ALPHA: return 1f;
+         case SettingsSpec.HL_WIDTH: return 10f;
+         case SettingsSpec.BREAD_SPACING: return 8f;
+         case SettingsSpec.BLOOD_MULT: return 10f;
          default: return 1f;
       }
    }
@@ -200,10 +279,17 @@ public final class SettingsValues {
          case SettingsSpec.TIME_TICKS: return 100f;
          case SettingsSpec.AF_LIFE: return 10f;
          case SettingsSpec.PANEL_OPACITY: return 1f;
+         case SettingsSpec.UI_SCALE: return 0.05f;
          case SettingsSpec.FADE_TIME: return 10f;
          case SettingsSpec.FIRE_HEIGHT: return 1f;
          case SettingsSpec.AF_STR: case SettingsSpec.CRIT_MULT: case SettingsSpec.SHARP_MULT: return 0.01f;
          case SettingsSpec.HAND_FWD: case SettingsSpec.HAND_RIGHT: case SettingsSpec.HAND_UP: return 0.01f;
+         case SettingsSpec.BREAD_TIME: case SettingsSpec.KILL_MULT: return 1f;
+         case SettingsSpec.SLOW_SWING_DELAY: return 1f;
+         case SettingsSpec.HL_FILL_ALPHA: case SettingsSpec.HL_OUTLINE_ALPHA: return 0.01f;
+         case SettingsSpec.HL_WIDTH: return 0.1f;
+         case SettingsSpec.BREAD_SPACING: return 0.1f;
+         case SettingsSpec.BLOOD_MULT: return 1f;
          default: return 1f;
       }
    }
@@ -223,6 +309,7 @@ public final class SettingsValues {
          case SettingsSpec.BLUR_AMOUNT: return ClientConfig.blurAmount;
          case SettingsSpec.SCREEN_DIM: return com.amethyst.blur.Blur.radiusValue() / 100f;
          case SettingsSpec.PANEL_OPACITY: return ClientConfig.panelOpacity;
+         case SettingsSpec.UI_SCALE: return ClientConfig.uiScale;
          case SettingsSpec.FADE_TIME: return com.amethyst.blur.Blur.fadeTimeValue();
          case SettingsSpec.AF_LIFE: return ClientConfig.afterimageLife;
          case SettingsSpec.AF_STR: return ClientConfig.afterimageStrength;
@@ -233,6 +320,14 @@ public final class SettingsValues {
          case SettingsSpec.HAND_UP: return ClientConfig.handUp;
          case SettingsSpec.CRIT_MULT: return ClientConfig.critParticleMultiplier;
          case SettingsSpec.SHARP_MULT: return ClientConfig.sharpParticleMultiplier;
+         case SettingsSpec.BREAD_TIME: return ClientConfig.breadcrumbTime;
+         case SettingsSpec.KILL_MULT: return ClientConfig.killEffectMultiplier;
+         case SettingsSpec.SLOW_SWING_DELAY: return ClientConfig.slowSwingDelay;
+         case SettingsSpec.HL_FILL_ALPHA: return ClientConfig.hlFillAlpha;
+         case SettingsSpec.HL_OUTLINE_ALPHA: return ClientConfig.hlOutlineAlpha;
+         case SettingsSpec.HL_WIDTH: return ClientConfig.hlWidth;
+         case SettingsSpec.BREAD_SPACING: return ClientConfig.breadcrumbSpacing;
+         case SettingsSpec.BLOOD_MULT: return (float)ClientConfig.bloodMultiplier;
          default: return 0f;
       }
    }
@@ -249,10 +344,11 @@ public final class SettingsValues {
          case SettingsSpec.FOV_BASE: ClientConfig.fovBase = clampF(v, 30f, 110f); break;
          case SettingsSpec.FOG_DENSITY: ClientConfig.fogDensity = clampF(v, 0.5f, 30f); break;
          case SettingsSpec.TIME_TICKS: ClientConfig.timeTicks = (int) clampF(v, 0f, 23999f); break;
-         case SettingsSpec.BLUR_AMOUNT: ClientConfig.blurAmount = clampF(v, 0.05f, 1f); break;
+         case SettingsSpec.BLUR_AMOUNT: ClientConfig.blurAmount = clampF(v, 0.0f, 1f); break;
          // 1.0.2_1：0% 就是关闭（不再强制最低 1%）。
          case SettingsSpec.SCREEN_DIM: com.amethyst.blur.Blur.setRadiusValue(Math.round(clampF(v, 0f, 1f) * 100f)); break;
          case SettingsSpec.PANEL_OPACITY: ClientConfig.panelOpacity = Math.round(clampF(v, 0f, 100f)); break;
+         case SettingsSpec.UI_SCALE: ClientConfig.uiScale = clampF(v, 1.0f, 2.0f); break;
          case SettingsSpec.FADE_TIME: com.amethyst.blur.Blur.setFadeTimeValue((int) clampF(v, 0f, 800f)); break;
          case SettingsSpec.AF_LIFE: ClientConfig.afterimageLife = (int) clampF(v, 200f, 4000f); break;
          case SettingsSpec.AF_STR: ClientConfig.afterimageStrength = clampF(v, 0.2f, 2f); break;
@@ -263,6 +359,14 @@ public final class SettingsValues {
          case SettingsSpec.HAND_UP: ClientConfig.handUp = clampF(v, -2f, 2f); break;
          case SettingsSpec.CRIT_MULT: ClientConfig.critParticleMultiplier = clampF(v, 0f, 5f); break;
          case SettingsSpec.SHARP_MULT: ClientConfig.sharpParticleMultiplier = clampF(v, 0f, 5f); break;
+         case SettingsSpec.BREAD_TIME: ClientConfig.breadcrumbTime = (int)clampF(v, 1f, 150f); break;
+         case SettingsSpec.KILL_MULT: ClientConfig.killEffectMultiplier = (int)clampF(v, 1f, 10f); break;
+         case SettingsSpec.SLOW_SWING_DELAY: ClientConfig.slowSwingDelay = (int)clampF(v, 2f, 20f); break;
+         case SettingsSpec.HL_FILL_ALPHA: ClientConfig.hlFillAlpha = clampF(v, 0f, 1f); break;
+         case SettingsSpec.HL_OUTLINE_ALPHA: ClientConfig.hlOutlineAlpha = clampF(v, 0f, 1f); break;
+         case SettingsSpec.HL_WIDTH: ClientConfig.hlWidth = clampF(v, 1f, 10f); break;
+         case SettingsSpec.BREAD_SPACING: ClientConfig.breadcrumbSpacing = clampF(v, 0.1f, 8f); break;
+         case SettingsSpec.BLOOD_MULT: ClientConfig.bloodMultiplier = (int)clampF(v, 1f, 10f); break;
          default: break;
       }
    }
@@ -296,6 +400,8 @@ public final class SettingsValues {
          case SettingsSpec.CROSSHAIR_COLOR: return ClientConfig.crosshairColor;
          case SettingsSpec.AF_COLOR: return ClientConfig.afterimageColor;
          case SettingsSpec.THEME_COLOR: return ClientConfig.themeColor;
+         case SettingsSpec.BREAD_COLOR: return ClientConfig.breadcrumbColor;
+         case SettingsSpec.JUMP_COLOR: return ClientConfig.jumpCircleColor;
          case SettingsSpec.GRADIENT_START: return com.amethyst.blur.Blur.gradientStartValue(false);
          case SettingsSpec.GRADIENT_END: return com.amethyst.blur.Blur.gradientStartValue(true);
          default: return -16777216;
@@ -316,74 +422,87 @@ public final class SettingsValues {
          case SettingsSpec.CROSSHAIR_COLOR: ClientConfig.crosshairColor = argb; break;
          case SettingsSpec.AF_COLOR: ClientConfig.afterimageColor = argb; break;
          case SettingsSpec.THEME_COLOR: ClientConfig.themeColor = 0xFF000000 | (argb & 0x00FFFFFF); break;
+         case SettingsSpec.BREAD_COLOR: ClientConfig.breadcrumbColor = argb; break;
+         case SettingsSpec.JUMP_COLOR: ClientConfig.jumpCircleColor = 0xFF000000 | (argb & 0x00FFFFFF); break;
          case SettingsSpec.GRADIENT_START: com.amethyst.blur.Blur.setGradientColor(false, argb); break;
          case SettingsSpec.GRADIENT_END: com.amethyst.blur.Blur.setGradientColor(true, argb); break;
          default: break;
       }
    }
 
+   private static String[][] cycleTable(int key) {
+      switch (key) {
+         case SettingsSpec.WEATHER: return SettingsSpec.WEATHER_NAMES;
+         case SettingsSpec.BLUR_STYLE: return SettingsSpec.BLUR_STYLE_NAMES;
+         case SettingsSpec.GLASS_MODE: return SettingsSpec.GLASS_MODE_NAMES;
+         case SettingsSpec.KILL_TYPE: return SettingsSpec.KILL_EFFECT_NAMES;
+         case SettingsSpec.HOTBAR_DESIGN: return SettingsSpec.HOTBAR_DESIGN_NAMES;
+         case SettingsSpec.BRAND_MODE: return SettingsSpec.BRAND_NAMES;
+         case SettingsSpec.INV_ANIM_TYPE: return SettingsSpec.INV_ANIM_NAMES;
+         case SettingsSpec.CHAT_THEME: return SettingsSpec.PANEL_STYLE_NAMES;
+         case SettingsSpec.SCORE_THEME: return SettingsSpec.PANEL_STYLE_NAMES;
+         case SettingsSpec.HOTBAR_THEME: return SettingsSpec.PANEL_STYLE_NAMES;
+         default: return null;
+      }
+   }
+
    public static String[] cycleNames(int key) {
+      String[][] table = cycleTable(key);
+      if (table == null) {
+         return new String[0];
+      }
       int lang = ClientConfig.langIndex();
-      if (key == 30) {
-         String[] out = new String[SettingsSpec.WEATHER_NAMES.length];
-         for (int i = 0; i < out.length; i++) {
-            out[i] = SettingsSpec.WEATHER_NAMES[i][lang];
-         }
-         return out;
+      String[] out = new String[table.length];
+      for (int i = 0; i < out.length; i++) {
+         out[i] = table[i][lang];
       }
-      if (key == 102) {
-         String[] out = new String[SettingsSpec.BLUR_STYLE_NAMES.length];
-         for (int i = 0; i < out.length; i++) {
-            out[i] = SettingsSpec.BLUR_STYLE_NAMES[i][lang];
-         }
-         return out;
-      }
-      if (key == SettingsSpec.GLASS_MODE) {
-         String[] out = new String[SettingsSpec.GLASS_MODE_NAMES.length];
-         for (int i = 0; i < out.length; i++) {
-            out[i] = SettingsSpec.GLASS_MODE_NAMES[i][lang];
-         }
-         return out;
-      }
-      return new String[0];
+      return out;
    }
 
    public static String cycleText(int key) {
-      if (key == 30) {
-         int i = idx(ClientConfig.weatherMode, SettingsSpec.WEATHER_NAMES.length);
-         return SettingsSpec.WEATHER_NAMES[i][ClientConfig.langIndex()];
+      String[][] table = cycleTable(key);
+      if (table == null) {
+         return "";
       }
-      if (key == 102) {
-         int i = idx(ClientConfig.blurStyle, SettingsSpec.BLUR_STYLE_NAMES.length);
-         return SettingsSpec.BLUR_STYLE_NAMES[i][ClientConfig.langIndex()];
-      }
-      if (key == SettingsSpec.GLASS_MODE) {
-         int i = idx(ClientConfig.glassMode, SettingsSpec.GLASS_MODE_NAMES.length);
-         return SettingsSpec.GLASS_MODE_NAMES[i][ClientConfig.langIndex()];
-      }
-      return "";
+      int i = idx(cycleIndex(key), table.length);
+      return table[i][ClientConfig.langIndex()];
    }
 
    public static int cycleIndex(int key) {
-      if (key == 30) {
-         return idx(ClientConfig.weatherMode, SettingsSpec.WEATHER_NAMES.length);
+      String[][] table = cycleTable(key);
+      switch (key) {
+         case SettingsSpec.WEATHER: return idx(ClientConfig.weatherMode, table.length);
+         case SettingsSpec.BLUR_STYLE: return idx(ClientConfig.blurStyle, table.length);
+         case SettingsSpec.GLASS_MODE: return idx(ClientConfig.glassMode, table.length);
+         case SettingsSpec.KILL_TYPE: return idx(ClientConfig.killEffectType, table.length);
+         case SettingsSpec.HOTBAR_DESIGN: return idx(ClientConfig.hotbarDesign, table.length);
+         case SettingsSpec.BRAND_MODE: return idx(ClientConfig.brandMode, table.length);
+         case SettingsSpec.INV_ANIM_TYPE: return idx(ClientConfig.invAnimationType, table.length);
+         case SettingsSpec.CHAT_THEME: return idx(ClientConfig.chatPanelStyle, table.length);
+         case SettingsSpec.SCORE_THEME: return idx(ClientConfig.scorePanelStyle, table.length);
+         case SettingsSpec.HOTBAR_THEME: return idx(ClientConfig.hotbarPanelStyle, table.length);
+         default: return 0;
       }
-      if (key == 102) {
-         return idx(ClientConfig.blurStyle, SettingsSpec.BLUR_STYLE_NAMES.length);
-      }
-      if (key == SettingsSpec.GLASS_MODE) {
-         return idx(ClientConfig.glassMode, SettingsSpec.GLASS_MODE_NAMES.length);
-      }
-      return 0;
    }
 
    public static void setCycle(int key, int index) {
-      if (key == 30) {
-         ClientConfig.weatherMode = index % SettingsSpec.WEATHER_NAMES.length;
-      } else if (key == 102) {
-         ClientConfig.blurStyle = index % SettingsSpec.BLUR_STYLE_NAMES.length;
-      } else if (key == SettingsSpec.GLASS_MODE) {
-         ClientConfig.glassMode = index % SettingsSpec.GLASS_MODE_NAMES.length;
+      String[][] table = cycleTable(key);
+      if (table == null) {
+         return;
+      }
+      int v = index % table.length;
+      switch (key) {
+         case SettingsSpec.WEATHER: ClientConfig.weatherMode = v; break;
+         case SettingsSpec.BLUR_STYLE: ClientConfig.blurStyle = v; break;
+         case SettingsSpec.GLASS_MODE: ClientConfig.glassMode = v; break;
+         case SettingsSpec.KILL_TYPE: ClientConfig.killEffectType = v; break;
+         case SettingsSpec.HOTBAR_DESIGN: ClientConfig.hotbarDesign = v; break;
+         case SettingsSpec.BRAND_MODE: ClientConfig.brandMode = v; break;
+         case SettingsSpec.INV_ANIM_TYPE: ClientConfig.invAnimationType = v; break;
+         case SettingsSpec.CHAT_THEME: ClientConfig.chatPanelStyle = v; break;
+         case SettingsSpec.SCORE_THEME: ClientConfig.scorePanelStyle = v; break;
+         case SettingsSpec.HOTBAR_THEME: ClientConfig.hotbarPanelStyle = v; break;
+         default: break;
       }
    }
 

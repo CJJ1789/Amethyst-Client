@@ -38,7 +38,5 @@ public class AmethystEspAddon implements ClientModInitializer {
                 clientVersion, EspConfig.entities, EspConfig.blocks, EspConfig.ores,
                 EspConfig.beds, EspConfig.showObsidian, EspConfig.antiInvis);
 
-        LOGGER.info("[AmethystESP] addon loaded (entities={}, blocks={}, ores={}, beds={}, antiInvis={})",
-                EspConfig.entities, EspConfig.blocks, EspConfig.ores, EspConfig.beds, EspConfig.antiInvis);
     }
 }

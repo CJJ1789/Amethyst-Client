@@ -1,0 +1,79 @@
+{
+	"format_version": "1.9.0",
+	"credit": "Made with Blockbench",
+	"texture_size": [32, 32],
+	"textures": {
+		"0": "cb_birthday",
+		"particle": "cb_birthday"
+	},
+	"display": {
+		"head": {
+			"translation": [0, -1.6, 0]
+		}
+	},
+	"elements": [
+		{
+			"name": "MC_Head",
+			"from": [0, 0, 0],
+			"to": [16, 16, 16],
+			"color": 7,
+			"faces": {
+				"north": {"uv": [0, 0, 8, 8], "texture": "#missing"},
+				"east": {"uv": [0, 0, 8, 8], "texture": "#missing"},
+				"south": {"uv": [0, 0, 8, 8], "texture": "#missing"},
+				"west": {"uv": [0, 0, 8, 8], "texture": "#missing"},
+				"up": {"uv": [0, 0, 8, 8], "texture": "#missing"},
+				"down": {"uv": [0, 0, 8, 8], "texture": "#missing"}
+			}
+		},
+		{
+			"from": [2, 16, 2],
+			"to": [14, 18, 14],
+			"rotation": {"angle": 0, "axis": "y", "origin": [2, 16, 2]},
+			"faces": {
+				"north": {"uv": [6, 10, 12, 11], "texture": "#0"},
+				"east": {"uv": [10, 6, 16, 7], "texture": "#0"},
+				"south": {"uv": [10, 7, 16, 8], "texture": "#0"},
+				"west": {"uv": [10, 8, 16, 9], "texture": "#0"},
+				"up": {"uv": [0, 0, 6, 6], "texture": "#0"},
+				"down": {"uv": [0, 6, 6, 12], "texture": "#0"}
+			}
+		},
+		{
+			"from": [4, 18, 4],
+			"to": [12, 22, 12],
+			"rotation": {"angle": 0, "axis": "y", "origin": [2, 18, 2]},
+			"faces": {
+				"north": {"uv": [6, 8, 10, 10], "texture": "#0"},
+				"east": {"uv": [10, 0, 14, 2], "texture": "#0"},
+				"south": {"uv": [10, 2, 14, 4], "texture": "#0"},
+				"west": {"uv": [10, 4, 14, 6], "texture": "#0"},
+				"up": {"uv": [6, 0, 10, 4], "texture": "#0"},
+				"down": {"uv": [6, 4, 10, 8], "texture": "#0"}
+			}
+		},
+		{
+			"from": [6, 22, 6],
+			"to": [10, 26, 10],
+			"rotation": {"angle": 0, "axis": "y", "origin": [2, 22, 2]},
+			"faces": {
+				"north": {"uv": [6, 11, 8, 13], "texture": "#0"},
+				"east": {"uv": [8, 11, 10, 13], "texture": "#0"},
+				"south": {"uv": [10, 11, 12, 13], "texture": "#0"},
+				"west": {"uv": [0, 12, 2, 14], "texture": "#0"},
+				"up": {"uv": [2, 12, 4, 14], "texture": "#0"},
+				"down": {"uv": [4, 12, 6, 14], "texture": "#0"}
+			}
+		}
+	],
+	"groups": [
+		0,
+		{
+			"name": "birthday",
+			"origin": [9.14805, 12.25, 18.77164],
+			"scope": 0,
+			"color": 0,
+			"children": [1, 2, 3]
+		}
+	]
+}

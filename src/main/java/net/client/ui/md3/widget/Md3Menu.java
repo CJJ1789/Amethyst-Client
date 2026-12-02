@@ -20,6 +20,8 @@ public class Md3Menu {
     /** 1.0.2_1：调用方可以覆盖菜单底色（设置界面用来跟随「背景不透明度」）。 */
     public int surfaceColor;
     public boolean hasSurface;
+    /** 0~255：选中行的底色也跟着「背景不透明度」淡出（1.0.3_19）。 */
+    public int tintAlpha = 255;
 
     private final Md3Anim openAnim = new Md3Anim(0f);
 
@@ -69,7 +71,8 @@ public class Md3Menu {
                         net.client.ui.md3.theme.Md3Colors.alpha(t.colors.onSurface, 0.06f));
             }
             if (current) {
-                c.roundRect(x + 4f, iy, w - 8f, itemHeight, 8f, t.colors.secondaryContainer);
+                c.roundRect(x + 4f, iy, w - 8f, itemHeight, 8f,
+                        net.client.ui.md3.theme.Md3Colors.alpha(t.colors.secondaryContainer, tintAlpha));
             }
             int color = current ? t.colors.onSecondaryContainer : t.colors.onSurface;
             String label = items[i];

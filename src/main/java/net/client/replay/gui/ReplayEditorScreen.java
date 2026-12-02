@@ -12,6 +12,7 @@ import net.client.replay.session.CameraController;
 import net.client.replay.session.CameraPath;
 import net.client.replay.util.ReplayPaths;
 import net.client.ui.ClientTheme;
+import net.client.ui.UiScale;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gui.screen.Screen;
 import net.minecraft.entity.Entity;
@@ -282,6 +283,8 @@ public class ReplayEditorScreen extends Screen {
 
     @Override
     public void render(int mx, int my, float tickDelta) {
+       mx = UiScale.mouseX(mx, this.width);
+       my = UiScale.mouseY(my, this.height);
         this.mouseX = mx;
         this.mouseY = my;
         long now = System.nanoTime();
@@ -671,6 +674,8 @@ public class ReplayEditorScreen extends Screen {
 
     @Override
     protected void mouseClicked(int mx, int my, int button) {
+       mx = UiScale.mouseX(mx, this.width);
+       my = UiScale.mouseY(my, this.height);
         this.mouseX = mx;
         this.mouseY = my;
         this.mouseDown = true;
@@ -792,6 +797,8 @@ public class ReplayEditorScreen extends Screen {
 
     @Override
     protected void mouseReleased(int mx, int my, int button) {
+       mx = UiScale.mouseX(mx, this.width);
+       my = UiScale.mouseY(my, this.height);
         this.mouseDown = false;
         this.timelineDrag = 0;
         boolean wasBlank = this.blankClick;
@@ -889,6 +896,8 @@ public class ReplayEditorScreen extends Screen {
 
     @Override
     protected void mouseDragged(int mx, int my, int button, long clickedAt) {
+       mx = UiScale.mouseX(mx, this.width);
+       my = UiScale.mouseY(my, this.height);
         if (this.draggingCamera) {
             CameraController controller = this.camera();
             if (controller != null) {
@@ -942,10 +951,9 @@ public class ReplayEditorScreen extends Screen {
         }
         if (code == Keyboard.KEY_F1) {
             MinecraftClient client = MinecraftClient.getInstance();
-            if (client != null && client.options != null) {
-                client.options.hudHidden = !client.options.hudHidden;
-                this.message = client.options.hudHidden ? "HUD 已隐藏。" : "HUD 已显示。";
-            }
+            boolean hidden = net.client.replay.session.ReplayHud.toggle(client);
+            this.message = hidden ? "已隐藏手臂 / 物品栏 / HUD，再按 F1 恢复。"
+                    : "手臂 / 物品栏 / HUD 已恢复。";
         }
     }
 
@@ -1177,7 +1185,7 @@ public class ReplayEditorScreen extends Screen {
             MinecraftClient mc = MinecraftClient.getInstance();
             final CameraController cam = controller;
             if (mc != null) {
-                mc.setScreen(new ReplayFfmpegMissingScreen(new Runnable() {
+                mc.setScreen(new ReplayFfmpegMissingScreen(ReplayEditorScreen.this, new Runnable() {
                     @Override
                     public void run() {
                         renderClip(cam);

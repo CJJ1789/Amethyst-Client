@@ -161,6 +161,18 @@ public final class EntitySnapshot {
         entity.setSprinting((flags & FLAG_SPRINTING) != 0);
         entity.setInvisible((flags & FLAG_INVISIBLE) != 0);
 
+        // 披风（CapeFeatureRenderer）的姿态是拿「上一 tick 的披风锚点」和「上一 tick
+        // 的位置」逐 tick 平滑出来的。回放每帧都会把位置对齐成快照值，20Hz 的 tick
+        // 于是在 240fps 的导出里被放大成一颤一颤。这里把披风锚点和实体本体钉在一起，
+        // 姿态不再依赖实时 tick，导出就稳定了（披风保持自然下垂）。
+        if (entity instanceof net.minecraft.entity.player.PlayerEntity) {
+            net.minecraft.entity.player.PlayerEntity capePlayer =
+                    (net.minecraft.entity.player.PlayerEntity) entity;
+            capePlayer.capeX = capePlayer.prevCapeX = x;
+            capePlayer.capeY = capePlayer.prevCapeY = y;
+            capePlayer.capeZ = capePlayer.prevCapeZ = z;
+        }
+
         if (entity instanceof net.minecraft.entity.LivingEntity) {
             net.minecraft.entity.LivingEntity living = (net.minecraft.entity.LivingEntity) entity;
             living.prevHeadYaw = living.headYaw = headYaw;
@@ -176,7 +188,21 @@ public final class EntitySnapshot {
                 // No safe setter; the death animation is packet driven anyway.
             }
             if (entity instanceof net.minecraft.entity.player.PlayerEntity) {
-                applyInventory((net.minecraft.entity.player.PlayerEntity) living);
+                net.minecraft.entity.player.PlayerEntity player =
+                        (net.minecraft.entity.player.PlayerEntity) living;
+                applyInventory(player);
+                if ((flags & FLAG_USING_ITEM) != 0) {
+                    net.minecraft.item.ItemStack stack = player.getStackInHand();
+                    if (stack != null) {
+                        // The exact remaining use time is not recorded; a positive
+                        // value is enough to make isUsingItem() true and to drive
+                        // the first-person block/eat/drink transformations.
+                        int useTicks = Math.max(1, stack.getMaxUseTime());
+                        player.setUseItem(stack, useTicks);
+                    }
+                } else if (player.isUsingItem()) {
+                    player.stopUsingItem();
+                }
             }
         }
     }

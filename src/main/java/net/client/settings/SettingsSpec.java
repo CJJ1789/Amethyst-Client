@@ -14,6 +14,8 @@ public final class SettingsSpec {
    /** 1.0.1_3：危险动作（重置设置）单独一种行类型，别再和 K_CYCLE 抢 3。 */
    public static final int K_RESET = 4;
    public static final int K_ACTION = 5;
+   /** 1.0.3_10：卡片内的第二枚开关（不单独成卡）。用于把两个同类开关并进同一张卡片。 */
+   public static final int K_TOGGLE_INLINE = 6;
    public static final int FOV_ON = 6;
    public static final int FOV_BASE = 7;
    /** 1.0.2：FOV 子项的键值以前散在 ClientScreen 里当裸数字用，这里补成具名常量。 */
@@ -36,16 +38,13 @@ public final class SettingsSpec {
    public static final int FOG_ON = 16;
    public static final int FOG_COLOR = 17;
    public static final int FOG_DENSITY = 19;
-   public static final int FOG_SKY = 18;
    public static final int HL_ON = 20;
    public static final int HL_FILL = 21;
    public static final int HL_OUTLINE = 22;
    public static final int NAME_ON = 23;
    public static final int NAME_BG = 24;
    public static final int NAME_TEXT = 25;
-   public static final int CHAT_ON = 26;
    public static final int CHAT_COLOR = 27;
-   public static final int SB_ON = 28;
    public static final int SB_COLOR = 29;
    public static final int WEATHER = 30;
    public static final int WEATHER_ROOF = 31;
@@ -72,8 +71,6 @@ public final class SettingsSpec {
    public static final int MODERN_FONT = 104;
    /** 1.0.1：玻璃显示模式（关闭 / 全部玻璃 / 仅未染色玻璃）。 */
    public static final int GLASS_MODE = 110;
-   public static final int MOD_LIST = 69;
-   public static final int CLICK_NODELAY = 70;
    public static final int HIDE_PARTICLES = 71;
    public static final int FIRE_HEIGHT = 72;
    public static final int SCREEN_DIM = 50;
@@ -93,8 +90,6 @@ public final class SettingsSpec {
    public static final int SHARP_MULT = 78;
    /** 1.0.1 新增：中文输入法修复开关（Windows / IMM32）。 */
    public static final int IME_FIX = 80;
-   /** 1.0.1_2 新增：重置所有客户端设置（底部独立按钮行）。 */
-   public static final int RESET_SETTINGS = 81;
    /** 1.0.1_9 新增：挖掘粒子 / 脚步粒子开关。 */
    public static final int MINING_PARTICLES = 82;
    public static final int SPRINT_PARTICLES = 83;
@@ -111,6 +106,58 @@ public final class SettingsSpec {
    public static final int GRADIENT_END = 114;
    public static final int BLUR_CHAT = 115;
    public static final int PANEL_OPACITY = 116;
+   // ---- 1.0.3：Soar 功能移植 ----
+   public static final int APPLE_ON = 117;
+   public static final int BLOOD_ON = 118;
+   public static final int BLOOD_SOUND = 119;
+   public static final int BREAD_ON = 120;
+   public static final int BREAD_COLOR = 121;
+   public static final int BREAD_TIME = 122;
+   public static final int JUMP_ON = 123;
+   public static final int KILL_ON = 124;
+   public static final int KILL_TYPE = 125;
+   public static final int KILL_MULT = 126;
+   public static final int KILL_SOUND = 127;
+   public static final int HOTBAR_ON = 130;
+   public static final int HOTBAR_DESIGN = 131;
+   public static final int HOTBAR_SMOOTH = 132;
+   public static final int BRAND_MODE = 135;
+   public static final int INV_ANIM = 139;
+   public static final int INV_ANIM_TYPE = 140;
+   public static final int INV_POTION = 141;
+   public static final int INV_PARTICLE = 142;
+   public static final int OLD_ROD = 143;
+   public static final int OLD_SNEAK = 144;
+   public static final int OLD_ARMOR = 145;
+   public static final int OLD_PUSH = 146;
+   public static final int CHAT_THEME = 152;
+   public static final int SCORE_THEME = 153;
+   /** 1.0.3_26：Soar 渐变主题选择（对话框入口）。 */
+   /** 1.0.3_27：热键栏 / 名字标签的 Soar 面板样式（0=原版，1..9 见 PANEL_STYLE_NAMES）。 */
+   public static final int HOTBAR_THEME = 173;
+   /** 1.0.3_30：客户端设置页暂停单人游戏。 */
+   public static final int PAUSE_GAME = 177;
+   /** 1.0.3：客户端 MD3 界面的整体尺寸（1.0x–2.0x，1.0x 为原始大小；小于 1 会被 UiScale 抬回 1.0，故不提供）。 */
+   public static final int UI_SCALE = 178;
+   public static final int HL_ANIM = 154;
+   public static final int BREAD_SPACING = 155;
+   public static final int BLOOD_MULT = 156;
+   public static final int CHAT_HEIGHT_FIX = 158;
+   public static final int FONT_SHADOW = 159;
+   public static final int CUSTOM_SELF_NAME = 160;
+   public static final int CUSTOM_SELF_NAME_EDIT = 161;
+   // ---- 1.0.4：Soar 的慢速挥动 / 点击特效 ----
+   public static final int SLOW_SWING = 162;
+   public static final int SLOW_SWING_DELAY = 163;
+   public static final int CLICK_EFFECT = 164;
+   // ---- 1.0.3_10：跳跃圆环独立配色 ----
+   public static final int JUMP_COLOR = 165;
+   // 166..171（挥手残影 / 层数 / 强度 / 自定义颜色 / 手部发光描边 / 发光预设）1.0.3_17 整体删除：
+   // 固定管线只能靠「同一只手多画几遍」来做描边/光晕/拖影，观感就是一堆剑叠在一起，做不到就撤掉。
+   public static final int HL_FILL_ALPHA = 148;
+   public static final int HL_OUTLINE_ALPHA = 149;
+   public static final int HL_WIDTH = 150;
+   public static final int HL_DEPTH = 151;
    public static final int AF_ON = 56;
    public static final int AF_COLOR = 57;
    public static final int AF_LIFE = 58;
@@ -142,10 +189,26 @@ public final class SettingsSpec {
    public static final int G_BLOCKHIT = 221;
    public static final int G_AFTERIMAGE = 222;
    public static final int G_FREELOOK = 224;
-   public static final int GROUPS = 27;
+   public static final int G_APPLESKIN = 227;
+   public static final int G_BREAD = 228;
+   public static final int G_JUMP = 229;
+   public static final int G_KILLFX = 230;
+   public static final int G_HOTBAR = 232;
+   public static final int G_BRAND = 234;
+   public static final int G_INV = 235;
+   public static final int G_HUD = 236;
+   public static final int G_COMBAT = 237;
+   public static final int G_FONT = 238;
+   /** 1.0.3：背景模糊与渐变色从「客户端设置」中独立出来。 */
+   public static final int G_BACKGROUND = 239;
+   public static final int GROUPS = 26;
    public static final int[][] ROWS = new int[][]{
       {-1, -1, 221},
       {0, 221, 55},
+      {6, 221, 143},
+      {6, 221, 144},
+      {6, 221, 145},
+      {6, 221, 146},
       {0, 221, 111},
       {1, 221, 72},
       {-1, -1, 222},
@@ -156,17 +219,17 @@ public final class SettingsSpec {
       {1, 222, 60},
       {0, 222, 61},
       {-1, -1, 201},
-      {0, 201, 46},
       {0, 201, 39},
       {2, 201, 40},
       {-1, -1, 202},
       {0, 202, 47},
-      {-1, -1, 203},
-      {0, 203, 48},
       {-1, -1, 214},
       {0, 214, 32},
       {-1, -1, 204},
       {0, 204, 49},
+      {-1, -1, 203},
+      {0, 203, 46},
+      {0, 203, 48},
       {-1, -1, 205},
       {0, 205, 6},
       {1, 205, 7},
@@ -195,20 +258,29 @@ public final class SettingsSpec {
       {0, 208, 20},
       {2, 208, 21},
       {2, 208, 22},
+      {1, 208, 148},
+      {1, 208, 149},
+      {1, 208, 150},
+      {0, 208, 151},
+      {0, 208, 154},
       {-1, -1, 209},
       {0, 209, 23},
       {2, 209, 24},
       {2, 209, 25},
+      {0, 209, 160},
+      {5, 209, 161},
       {-1, -1, 210},
       {0, 210, 52},
-      {0, 210, 26},
-      {2, 210, 27},
       {0, 210, 80},
+      {3, 210, 152},
+      {2, 210, 27},
+      {0, 210, 158},
       {-1, -1, 211},
       {0, 211, 53},
       {0, 211, 54},
-      {0, 211, 28},
+      {3, 211, 153},
       {2, 211, 29},
+      {0, 211, 105},
       {5, 211, 106},
       {-1, -1, 212},
       {3, 212, 30},
@@ -224,15 +296,21 @@ public final class SettingsSpec {
       {0, 218, 42},
       {0, 218, 65},
       {-1, -1, 220},
-      {2, 220, 103},
-      {1, 220, 50},
+      {5, 220, 103},
       {1, 220, 116},
-      {1, 220, 112},
-      {2, 220, 113},
-      {2, 220, 114},
-      {0, 220, 115},
-      {0, 220, 104},
+      {1, 220, 178},
       {0, 220, 66},
+      {0, 220, 142},
+      {0, 220, 104},
+      {0, 220, 159},
+      {0, 220, 177},
+      {0, 220, 164},
+      {-1, -1, 239},
+      {1, 239, 50},
+      {1, 239, 112},
+      {2, 239, 113},
+      {2, 239, 114},
+      {0, 239, 115},
       {-1, -1, 219},
       {0, 219, 43},
       {2, 219, 44},
@@ -242,6 +320,8 @@ public final class SettingsSpec {
       {1, 223, 73},
       {1, 223, 74},
       {1, 223, 75},
+      {0, 223, 162},
+      {1, 223, 163},
       {-1, -1, 224},
       {0, 224, 63},
       {5, 224, 64},
@@ -252,8 +332,37 @@ public final class SettingsSpec {
       {0, 225, 71},
       {0, 225, 82},
       {0, 225, 83},
+      {0, 225, 118},
+      {0, 225, 119},
+      {1, 225, 156},
+      {-1, -1, 227},
+      {0, 227, 117},
+      {-1, -1, 228},
+      {0, 228, 120},
+      {2, 228, 121},
+      {1, 228, 122},
+      {1, 228, 155},
+      {-1, -1, 229},
+      {0, 229, 123},
+      {2, 229, 165},
+      {-1, -1, 230},
+      {0, 230, 124},
+      {3, 230, 125},
+      {1, 230, 126},
+      {0, 230, 127},
+      {-1, -1, 232},
+      {0, 232, 130},
+      {3, 232, 131},
+      {3, 232, 173},
+      {0, 232, 132},
+      {-1, -1, 234},
+      {3, 234, 135},
+      {-1, -1, 235},
+      {0, 235, 139},
+      {3, 235, 140},
+      {0, 235, 141},
       {-1, -1, 226},
-      {3, 226, 110}
+      {3, 226, 110},
    };
    /**
     * 1.0.2_2：ROWS 里每一行是不是「一个设置项的第一行」。
@@ -262,13 +371,13 @@ public final class SettingsSpec {
     * 界面按标记切，不再靠位置猜。
     */
    public static final boolean[] UNIT_HEAD = new boolean[ROWS.length];
-   public static final String[] GROUP_NAME_ZH = new String[27];
-   public static final String[] GROUP_NAME_EN = new String[27];
+   public static final String[] GROUP_NAME_ZH = new String[40];
+   public static final String[] GROUP_NAME_EN = new String[40];
    public static final String[][] LABELS = new String[][]{
       {"", ""},
-      {"受击无抖动", "No hurt camera shake"},
+      {"受击无抖动", "No hurt shake"},
       {"伽马满亮度", "Gamma fullbright"},
-      {"最小视角摇晃", "Minimal view bobbing"},
+      {"最小视角摇晃", "Minimal bobbing"},
       {"自动疾跑", "Auto sprint"},
       {"客户端 FOV", "Client FOV"},
       {"默认 FOV", "Default FOV"},
@@ -290,13 +399,13 @@ public final class SettingsSpec {
       {"自己名字标签", "Self name tag"},
       {"名字背景色", "Name background"},
       {"名字文字色", "Name text"},
-      {"自定义聊天框背景", "Chat background"},
+      {"", ""},
       {"聊天框颜色", "Chat color"},
-      {"自定义计分板背景", "Scoreboard background"},
-      {"计分板背景颜色", "Scoreboard background color"},
+      {"", ""},
+      {"计分板颜色", "Score color"},
       {"天气", "Weather"},
       {"天气可穿过头顶方块", "Weather through roofs"},
-      {"线性鼠标灵敏度（仅限电脑端）", "Linear mouse sensitivity (desktop only)"},
+      {"原始鼠标输入（仅限电脑端）", "Raw mouse input (desktop only)"},
       {"", ""},
       {"界面语言", "Language"},
       {"覆盖世界时间（仅画面）", "Override world time (visual)"},
@@ -336,7 +445,7 @@ public final class SettingsSpec {
       {"已安装模组", "Installed mods"},
       {"", ""},
       {"隐藏自身粒子", "Hide own particles"},
-      {"第一人称火焰高度", "First-person fire height"},
+      {"火焰高度", "Fire height"},
       {"前后偏移", "Forward / back offset"},
       {"左右偏移", "Left / right offset"},
       {"上下偏移", "Up / down offset"},
@@ -370,7 +479,7 @@ public final class SettingsSpec {
       {"", ""},
       {"动态模糊样式", "Blur style"},
       {"主题色", "Theme color"},
-      {"现代字体", "Modern font"},
+      {"现代化字体", "Modern font"}, // 104
       {"自定义计分板内容", "Custom scoreboard content"},
       {"编辑计分板内容", "Edit scoreboard content"},
       {"", ""},
@@ -386,25 +495,129 @@ public final class SettingsSpec {
       {"模糊聊天界面", "Blur chat"},
       // key 116：客户端设置自己的背景不透明度
       {"背景不透明度", "Panel opacity"},
+      // ---- 1.0.3：Soar 功能移植 ----
+      {"启用苹果皮", "Apple skin"}, // 117
+      {"启用血液粒子", "Blood particles"}, // 118
+      {"血液音效", "Blood sound"}, // 119
+      {"面包屑", "Breadcrumbs"}, // 120
+      {"面包屑颜色", "Breadcrumb color"}, // 121
+      {"面包屑保留时长", "Breadcrumb lifetime"}, // 122
+      {"跳跃圆环", "Jump circle"}, // 123
+      {"启用击杀特效", "Kill effects"}, // 124
+      {"击杀特效类型", "Kill effect type"}, // 125
+      {"击杀特效倍率", "Kill effect multiplier"}, // 126
+      {"击杀特效音效", "Kill effect sound"}, // 127
+      {"", ""}, // 128 已移除：击杀音效没有任何作用
+      {"", ""}, // 129 已移除：同上
+      {"启用现代热键栏", "Modern hotbar"}, // 130
+      {"热键栏样式", "Hotbar design"}, // 131
+      {"选中框平滑", "Smooth selection"}, // 132
+      {"启用攻击范围圈", "Reach circles"}, // 133
+      {"范围圈线宽", "Reach circle width"}, // 134
+      {"伪装", "Spoof"}, // 135
+      {"攻击延迟修复", "Hit delay fix"}, // 136
+      {"", ""}, // 137 已移除：物品栏功能常开
+      {"", ""}, // 138 已移除：背景由动态模糊接管
+      {"物品栏动画", "Inventory animation"}, // 139
+      {"物品栏动画样式", "Inventory animation style"}, // 140
+      {"阻止药水效果移屏", "Prevent potion shift"}, // 141
+      {"客户端UI粒子", "UI particles"}, // 142
+      {"旧版鱼竿动画", "Old rod animation"}, // 143
+      {"旧版潜行动画", "Old sneak animation"}, // 144
+      {"旧版盔甲损坏", "Old armor damage"}, // 145
+      {"旧版推挤挥臂", "Old pushing swing"}, // 146
+      {"HUD 主题（原版风格）", "HUD Theme Vanilla"}, // 147
+      {"高亮填充透明度", "Highlight fill alpha"}, // 148
+      {"高亮描边透明度", "Highlight outline alpha"}, // 149
+      {"高亮描边宽度", "Highlight outline width"}, // 150
+      {"高亮穿透方块", "Highlight through blocks"}, // 151
+      {"聊天框面板", "Chat panel"}, // 152
+      {"计分板面板", "Score panel"}, // 153
+      {"方块高亮动画", "Highlight animation"}, // 154
+      {"面包屑间距", "Breadcrumb spacing"}, // 155
+      {"血液粒子倍率", "Blood particle multiplier"}, // 156
+      {"", ""}, // 157（血液音效触发模式已删除，1.0.3_24）
+      {"聊天框高度修复", "Chat height fix"}, // 158
+      {"字体阴影", "Font shadow"}, // 159
+      {"自定义自身名称", "Custom own name"}, // 160
+      {"编辑自身名称", "Edit own name"}, // 161
+      {"慢速挥动", "Slow swing"}, // 162
+      {"挥动时长", "Swing duration"}, // 163
+      {"点击特效", "Click effect"}, // 164
+      {"跳跃圆环颜色", "Jump circle color"}, // 165
+      // 166..171 已随手部残影/发光一起删除（1.0.3_17），占位补空以保持下标对齐。
+      {"", ""}, // 166
+      {"", ""}, // 167
+      {"", ""}, // 168
+      {"", ""}, // 169
+      {"", ""}, // 170
+      {"", ""}, // 171
+      {"", ""}, // 172 已移除：主题色入口直接打开渐变色板
+      {"热键栏面板", "Hotbar panel"}, // 173
+      {"", ""}, // 174 已移除：名字标签保留原版背景
+      {"", ""}, // 175 已移除
+      {"", ""}, // 176 已移除
+      {"暂停游戏", "Pause game"}, // 177
+      {"UI 窗口尺寸", "UI window size"} // 178
    };
    public static final String[][] WEATHER_NAMES = new String[][]{{"跟随", "Follow"}, {"晴", "Clear"}, {"雨", "Rain"}, {"雷暴", "Storm"}, {"雪", "Snow"}};
 
-   /**
-    * 动态模糊样式（1.0.1_28 起按「模糊机制」命名，不再借用别的客户端名字）：
-    * 0 = 时间累积（帧累积 + 亚像素重采样），1 = 线性拖影（子帧叠加硬拖尾），
-    * 2 = 速度模糊（沿摄像机位移方向定向抽样），3 = 柔化累积（帧率无关累积 + 柔化）。
-    */
    public static final String[][] GLASS_MODE_NAMES = new String[][]{
       {"关闭", "Off"},
-      {"全部玻璃（含染色）", "All glass (incl. stained)"},
+      {"全部玻璃", "All glass"},
       {"仅未染色玻璃", "Clear glass only"}
    };
 
+   /**
+    * 动态模糊的两种实现（1.0.3 起完全换成 Soar 的 MotionBlurMod）：
+    * 0 = 累积缓冲（固定管线 glAccum），1 = 着色器（motion_blur.json 双趟混合）。
+    */
    public static final String[][] BLUR_STYLE_NAMES = new String[][]{
-      {"时间累积", "Temporal"},
-      {"线性拖影", "Linear"},
-      {"速度模糊", "Velocity"},
-      {"柔化累积", "Soft"}
+      {"累积缓冲", "Accum"},
+      {"着色器", "Shader"}
+   };
+
+   /** 1.0.3：Soar 击杀特效的四种。 */
+   public static final String[][] KILL_EFFECT_NAMES = new String[][]{
+      {"闪电", "Lightning"},
+      {"火焰", "Flames"},
+      {"云", "Cloud"},
+      {"血液", "Blood"}
+   };
+
+   public static final String[][] HOTBAR_DESIGN_NAMES = new String[][]{
+      {"普通", "Normal"},
+      {"Soar", "Soar"},
+      {"Chill", "Chill"}
+   };
+
+   
+   public static final String[][] BRAND_NAMES = new String[][]{
+      {"Vanilla", "Vanilla"},
+      {"Forge", "Forge"},
+      {"Legacy Fabric（不伪装）", "Legacy Fabric (none)"}
+   };
+
+   public static final String[][] INV_ANIM_NAMES = new String[][]{
+      {"缩放", "Normal"},
+      {"回弹", "BackIn"}
+   };
+
+   /**
+    * 1.0.3_26：HUD 背景样式 —— 原版 + Soar {@code HUDMod.drawBackground} 的九种 Mod Theme。
+    * 下标与 {@code net.client.util.HudTheme} 的 STYLE_* 常量一一对应。
+    */
+   public static final String[][] PANEL_STYLE_NAMES = new String[][]{
+      {"默认", "Default"},
+      {"渐变", "Gradient"},
+      {"发光", "Glow"},
+      {"描边", "Outline"},
+      {"原版黑", "Vanilla"},
+      {"描边发光", "Outline Glow"},
+      {"原版黑发光", "Vanilla Glow"},
+      {"阴影", "Shadow"},
+      {"深色", "Dark"},
+      {"浅色", "Light"}
    };
 
    public static List<String> validate() {
@@ -465,7 +678,7 @@ public final class SettingsSpec {
 
          String lastUnitKey = null;
          String lastUnitName = null;
-         int start = 0;
+         int start = group.units.isEmpty() ? 0 : 1;
 
          if (group.id == G_FOV) {
             if (group.units.isEmpty() || group.units.get(0).head[2] != FOV_ON) {
@@ -498,6 +711,31 @@ public final class SettingsSpec {
       }
 
       return problems;
+   }
+
+   /**
+    * 1.0.3_27：聊天 / 计分板的原版背景颜色挂在面板样式下面，只有「默认」时显示；
+    * 切到渐变/发光等面板后子行折叠，不再出现单独的背景开关或透明度。
+    */
+   public static boolean unitVisible(int headKey) {
+      if (headKey == CHAT_COLOR) {
+         return net.client.ClientConfig.chatPanelStyle == 0;
+      }
+      if (headKey == SB_COLOR) {
+         return net.client.ClientConfig.scorePanelStyle == 0;
+      }
+      return true;
+   }
+
+   /** 子行跟随所属面板样式：样式不是「默认」时，背景颜色子行不渲染。 */
+   public static boolean unitChildVisible(int headKey, int childKey) {
+      if (childKey == CHAT_COLOR) {
+         return net.client.ClientConfig.chatPanelStyle == 0;
+      }
+      if (childKey == SB_COLOR) {
+         return net.client.ClientConfig.scorePanelStyle == 0;
+      }
+      return true;
    }
 
    private static void gname(int id, String zh, String en) {
@@ -617,6 +855,17 @@ public final class SettingsSpec {
       if (member[2] == FIRE_HEIGHT || member[2] == PANEL_OPACITY) {
          return true;
       }
+      // 1.0.3_26：聊天/计分板的背景样式是独立下拉选择，不能挂到上一个开关卡片下面。
+      if (member[2] == CHAT_THEME || member[2] == SCORE_THEME
+            || member[2] == HOTBAR_THEME) {
+         return true;
+      }
+      // 1.0.3_28：聊天/计分板背景颜色是面板样式卡片的子行，紧跟在样式后面。
+      int lastHead = group.units.get(group.units.size() - 1).head[2];
+      if ((member[2] == CHAT_COLOR && lastHead == CHAT_THEME)
+            || (member[2] == SB_COLOR && lastHead == SCORE_THEME)) {
+         return false;
+      }
       // 上一项的头不是开关，说明它是独立滑块，当前行不能挂在它下面
       return group.units.get(group.units.size() - 1).head[0] != K_TOGGLE;
    }
@@ -633,6 +882,16 @@ public final class SettingsSpec {
       java.util.Collections.sort(groups, BY_GROUP_NAME);
 
       for (SettingGroup group : groups) {
+         // 组内第一行是开关时把它当「总开关」钉在最上面，其余设置项按英文名 A→Z。
+         SettingUnit master = null;
+         if (!group.units.isEmpty() && group.units.get(0).head[0] == K_TOGGLE) {
+            master = group.units.remove(0);
+         }
+         java.util.Collections.sort(group.units, BY_SETTING_NAME);
+         if (master != null) {
+            group.units.add(0, master);
+         }
+
          if (group.id == G_FOV) {
             // FOV 组按产品要求把「客户端 FOV」开关置顶，其余仍按英文名 A→Z。
             for (int i = 0; i < group.units.size(); i++) {
@@ -648,8 +907,6 @@ public final class SettingsSpec {
                java.util.Collections.sort(rest, BY_SETTING_NAME);
                break;
             }
-         } else {
-            java.util.Collections.sort(group.units, BY_SETTING_NAME);
          }
       }
 
@@ -704,13 +961,24 @@ public final class SettingsSpec {
       gname(215, "动态模糊", "MOTION BLUR");
       gname(218, "真实掉落物", "REALISTIC DROPS");
       gname(219, "准星", "CROSSHAIR");
-      gname(220, "UI选项", "UI OPTIONS");
+      gname(220, "客户端设置", "CLIENT SETTINGS");
       gname(221, "动画", "ANIMATIONS");
       gname(222, "受击残影", "HIT AFTERIMAGE");
       gname(223, "第一人称手臂", "FIRST PERSON HAND");
       gname(224, "自由视角", "FREELOOK");
       gname(225, "粒子", "PARTICLES");
       gname(226, "玻璃", "GLASS");
+      gname(227, "苹果皮", "APPLE SKIN");
+      gname(228, "面包屑", "BREADCRUMBS");
+      gname(229, "跳跃圆环", "JUMP CIRCLE");
+      gname(230, "击杀特效", "KILL EFFECTS");
+      gname(232, "现代热键栏", "HOTBAR");
+      gname(234, "客户端伪装", "CLIENT SPOOF");
+      gname(235, "物品栏设置", "INVENTORY SETTINGS");
+      gname(236, "HUD 主题", "HUD THEME");
+      gname(237, "战斗", "COMBAT");
+      gname(238, "字体", "FONTS");
+      gname(239, "页面背景设置", "PAGE BACKGROUND");
       // 1.0.1_29：分类与条目统一按英文名 A→Z 排序（显示文案仍跟随游戏语言，排序只看英文名；必须在 gname 初始化完之后做）
       sortAlphabetically();
    }

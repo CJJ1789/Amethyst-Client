@@ -1,5 +1,7 @@
 package net.client.mixin;
 
+import net.client.feature.BloodParticles;
+import net.client.feature.CombatTarget;
 import net.client.util.CustomParticles;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.entity.Entity;
@@ -20,6 +22,8 @@ public class PlayerAttackParticleMixin {
       if (mc != null && mc.player != null) {
          if ((Object)this == mc.player) {
             CustomParticles.onLocalAttack(target);
+            CombatTarget.markHit(target);
+            BloodParticles.onAttack(target);
          }
       }
    }

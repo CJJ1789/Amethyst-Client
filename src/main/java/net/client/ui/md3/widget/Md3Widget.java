@@ -15,6 +15,13 @@ public abstract class Md3Widget {
 
     public boolean clicked;
 
+    /**
+     * true 时不再从 (mx, my, down) 推导状态，改用 {@link #setHoverPress} 由调用方
+     * （自绘页面 / 立即模式包装层）直接驱动。ReplayUi 这类共享包装件用它把同一套
+     * MD3 按钮/开关复用到多个界面上。
+     */
+    public boolean externalPointer;
+
     protected final Md3Anim hoverAnim = new Md3Anim(0f);
     protected final Md3Anim pressAnim = new Md3Anim(0f);
 
@@ -30,6 +37,9 @@ public abstract class Md3Widget {
     }
 
     protected void pointer(float mx, float my, boolean down, float dt) {
+        if (externalPointer) {
+            return;
+        }
         hovered = enabled && contains(mx, my);
         if (down && !wasDown) {
             pressedInside = hovered;
@@ -45,6 +55,16 @@ public abstract class Md3Widget {
         wasDown = down;
         hoverAnim.target(hovered ? 1f : 0f);
         pressAnim.target(pressed ? 1f : 0f);
+        hoverAnim.update(dt, 12f);
+        pressAnim.update(dt, 18f);
+    }
+
+    /** 外部驱动的悬停/按下状态（配合 {@link #externalPointer}）。 */
+    public void setHoverPress(boolean hovered, boolean pressed, float dt) {
+        this.hovered = enabled && hovered;
+        this.pressed = enabled && pressed;
+        hoverAnim.target(this.hovered ? 1f : 0f);
+        pressAnim.target(this.pressed ? 1f : 0f);
         hoverAnim.update(dt, 12f);
         pressAnim.update(dt, 18f);
     }

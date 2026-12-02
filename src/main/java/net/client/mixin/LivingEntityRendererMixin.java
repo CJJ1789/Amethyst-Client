@@ -5,6 +5,8 @@ import net.client.ClientConfig;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.render.entity.LivingEntityRenderer;
 import net.minecraft.entity.LivingEntity;
+import net.minecraft.text.LiteralText;
+import net.minecraft.text.Text;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
@@ -24,9 +26,28 @@ public class LivingEntityRendererMixin {
       cancellable = true
    )
    private void client$selfLabel(LivingEntity entity, CallbackInfoReturnable<Boolean> cir) {
-      if (ClientConfig.selfNameTag && entity == MinecraftClient.getInstance().player) {
+      if ((ClientConfig.selfNameTag || ClientConfig.customSelfName) && entity == MinecraftClient.getInstance().player) {
          cir.setReturnValue(true);
       }
+   }
+
+
+   /** 自定义自身名称：只替换本地玩家名牌上的文本，纯客户端行为。 */
+   @Redirect(
+      method = {"method_10256(Lnet/minecraft/entity/LivingEntity;DDD)V"},
+      at = @At(
+         value = "INVOKE",
+         target = "Lnet/minecraft/entity/LivingEntity;getName()Lnet/minecraft/text/Text;"
+      )
+   )
+   private Text client$customOwnName(LivingEntity entity) {
+      if (ClientConfig.customSelfName && entity == MinecraftClient.getInstance().player) {
+         String name = ClientConfig.customSelfNameText;
+         if (name != null && !name.trim().isEmpty()) {
+            return new LiteralText(name.trim());
+         }
+      }
+      return entity.getName();
    }
 
    @Redirect(

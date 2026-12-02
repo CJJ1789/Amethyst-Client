@@ -50,9 +50,6 @@ public final class OptiFineUpdater {
       }
    }
 
-   private static String norm(String v) {
-      return v == null ? "" : v.replace("HD_U_", "").replace("_", "").toLowerCase();
-   }
 
    private static String localVersion() {
       try {

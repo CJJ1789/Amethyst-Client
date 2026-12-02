@@ -7,6 +7,7 @@ import net.client.ui.md3.theme.Md3Type;
 import net.client.ui.md3.widget.Md3Text;
 import net.client.ClientConfig;
 import net.client.ui.ClientTheme;
+import net.client.ui.ScreenRenderFlag;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.font.TextRenderer;
 import net.minecraft.client.gui.widget.ButtonWidget;
@@ -101,13 +102,22 @@ public class ButtonWidgetMixin {
       String fitted = fit(this.lx$canvas, text, this.width - 24f);
       float cxText = this.x + this.width / 2f;
       float cyText = this.y + this.height / 2f;
-      if (glass) {
-         // 白色玻璃按钮上是白字，压一层浅阴影，浅色背景也能读清。
-         Md3Text.centered(this.lx$canvas, fitted, cxText + 1f, cyText + 1f,
-                 Md3Type.LABEL_SMALL, Md3Colors.alpha(0x000000, 0.30f));
+      // 「现代化字体」关闭时，普通原版界面（标题菜单等）的按钮文字回到原版像素字；
+      // 但客户端设置 / 回放 / 调色盘这类整页 MD3 界面仍强制 MD3 字体。
+      boolean forceMd3 = ClientConfig.modernFont
+              || (ScreenRenderFlag.active()
+                  && ScreenRenderFlag.isMd3Screen(client.currentScreen));
+      if (ClientConfig.modernFont || forceMd3) {
+         // 不再手动画第二层阴影：文字阴影统一由 Md3Fonts 按「字体阴影」开关决定，
+         // 否则开启时是一层手绘 + 一层自动，关闭时手绘那层还留着。
+         Md3Text.centered(this.lx$canvas, fitted, cxText, cyText,
+                 Md3Type.LABEL_SMALL, content);
+      } else if (tr != null) {
+         // 玻璃底仍是接管后的 MD3 按钮，只把文字换回原版像素字体。
+         float textX = this.x + (this.width - tr.getStringWidth(text)) / 2f;
+         float textY = this.y + (this.height - 8) / 2f;
+         tr.draw(text, textX, textY, content, ClientConfig.fontShadow);
       }
-      Md3Text.centered(this.lx$canvas, fitted, cxText, cyText,
-              Md3Type.LABEL_SMALL, content);
 
       this.lx$canvas.end();
       ci.cancel();

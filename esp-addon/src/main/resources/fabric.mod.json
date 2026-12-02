@@ -7,7 +7,7 @@
   "authors": [
     "Amethyst Client ESP Addon"
   ],
-  "license": "LGPL-3.0-only",
+  "license": "GPL-3.0-only",
   "environment": "client",
   "entrypoints": {
     "client": [
@@ -24,6 +24,6 @@
     "java": ">=21",
     "fabricloader": ">=0.14.0",
     "minecraft": "1.8.9",
-    "client": "*"
+    "client": ">=26.12.02"
   }
 }

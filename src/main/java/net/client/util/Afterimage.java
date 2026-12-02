@@ -1,5 +1,6 @@
 package net.client.util;
 
+import net.client.replay.session.ReplayClock;
 import net.minecraft.entity.LivingEntity;
 
 public final class Afterimage {
@@ -28,7 +29,7 @@ public final class Afterimage {
    public Afterimage(LivingEntity entity, long durationMillis) {
       this.entity = entity;
       this.entityId = entity.getEntityId();
-      this.createTime = System.currentTimeMillis();
+      this.createTime = ReplayClock.nowMillis();
       this.durationMillis = Math.max(100L, durationMillis);
       // 不在构造时抓位置：回放中受击包可能先于位置快照到达。
    }
@@ -53,7 +54,7 @@ public final class Afterimage {
    }
 
    public float getAlpha() {
-      long age = System.currentTimeMillis() - this.createTime;
+      long age = ReplayClock.nowMillis() - this.createTime;
       float a = 1.0F - (float)age / (float)this.durationMillis;
       if (a < 0.0F) {
          a = 0.0F;
@@ -67,6 +68,6 @@ public final class Afterimage {
    }
 
    public boolean isExpired() {
-      return System.currentTimeMillis() - this.createTime > this.durationMillis;
+      return ReplayClock.nowMillis() - this.createTime > this.durationMillis;
    }
 }

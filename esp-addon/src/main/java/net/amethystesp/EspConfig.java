@@ -6,6 +6,8 @@ import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
+import java.nio.file.Files;
+import java.nio.file.StandardCopyOption;
 import java.util.Properties;
 
 /**
@@ -187,8 +189,8 @@ public final class EspConfig {
     }
 
     public static void save() {
-        dirty = false;
         if (configFile == null) {
+            dirty = false;
             return;
         }
         File dir = configFile.getParentFile();
@@ -214,10 +216,26 @@ public final class EspConfig {
         props.setProperty("fillAlpha", Float.toString(fillAlpha));
         props.setProperty("invisAlpha", Float.toString(invisAlpha));
 
-        try (OutputStream out = new FileOutputStream(configFile)) {
-            props.store(out, "AmethystESP settings (toggled from Amethyst Client settings)");
+        File tmp = new File(configFile.getPath() + ".tmp");
+        try {
+            try (OutputStream out = new FileOutputStream(tmp)) {
+                props.store(out, "AmethystESP settings (toggled from Amethyst Client settings)");
+            }
+            try {
+                Files.move(tmp.toPath(), configFile.toPath(),
+                        StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
+            } catch (java.nio.file.AtomicMoveNotSupportedException ignored) {
+                Files.move(tmp.toPath(), configFile.toPath(), StandardCopyOption.REPLACE_EXISTING);
+            }
+            // 只有真正写成功才清脏标记：写失败时留着，下一轮 flushIfDirty 会再试，
+            // 而不是让这次改动悄悄丢掉。
+            dirty = false;
         } catch (IOException e) {
             AmethystEspAddon.LOGGER.warn("[AmethystESP] failed to write config", e);
+            try {
+                Files.deleteIfExists(tmp.toPath());
+            } catch (IOException ignored) {
+            }
         }
     }
 

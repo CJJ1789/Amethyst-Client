@@ -18,6 +18,7 @@ import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.ModifyArg;
+import org.spongepowered.asm.mixin.injection.Redirect;
 import org.spongepowered.asm.mixin.injection.Slice;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.lwjgl.opengl.GL11;
@@ -44,6 +45,7 @@ public abstract class HeldItemRendererMixin {
    private boolean client$handOffsetPushed;
    @Unique
    private static float client$frameDelta = 0.0F;
+   /** 残影重画时置位，防止 renderArmHoldingItem 的 HEAD 注入自己套自己无限递归。 */
 
    @Shadow
    private void applyEquipAndSwingOffset(float equipProgress, float swingProgress) {
@@ -83,6 +85,9 @@ public abstract class HeldItemRendererMixin {
 
    @Shadow
    public abstract void renderItem(LivingEntity var1, ItemStack var2, Mode var3);
+
+   @Shadow
+   public abstract void renderArmHoldingItem(float tickDelta);
 
    @Shadow
    private void renderArm(AbstractClientPlayerEntity player, float equipProgress, float swingProgress) {
@@ -228,6 +233,37 @@ public abstract class HeldItemRendererMixin {
       return ClientConfig.blockHitAnim && this.client != null && this.client.player != null
          ? this.client.player.getHandSwingProgress(client$frameDelta)
          : swingProgress;
+   }
+
+   /**
+    * 旧版鱼竿动画（Soar OldAnimations 的 Rod）：2D 物品在手上时用 1.7 的固定变换，
+    * 而不是 1.8 的 FIRST_PERSON。SOAR 里也只在 hasDepth(stack) == false（薄片物品）时生效。
+    */
+   @Redirect(
+      method = {"renderArmHoldingItem"},
+      at = @At(
+         value = "INVOKE",
+         target = "Lnet/minecraft/client/render/item/HeldItemRenderer;renderItem(Lnet/minecraft/entity/LivingEntity;Lnet/minecraft/item/ItemStack;Lnet/minecraft/client/render/model/json/ModelTransformation$Mode;)V"
+      )
+   )
+   private void client$oldRod(HeldItemRenderer renderer, LivingEntity entity, ItemStack stack, Mode mode) {
+      if (!ClientConfig.oldRod || stack == null || this.client.getItemRenderer().hasDepth(stack)) {
+         renderer.renderItem(entity, stack, mode);
+         return;
+      }
+      GlStateManager.pushMatrix();
+      if (stack.getItem().shouldRotate()) {
+         GlStateManager.rotate(180.0F, 0.0F, 1.0F, 0.0F);
+      }
+      GlStateManager.translate(0.58800083F, 0.06999986F, -0.77000016F);
+      GlStateManager.scale(1.5F, 1.5F, 1.5F);
+      GlStateManager.rotate(50.0F, 0.0F, 1.0F, 0.0F);
+      GlStateManager.rotate(335.0F, 0.0F, 0.0F, 1.0F);
+      GlStateManager.translate(-0.9375F, -0.0625F, 0.0F);
+      GlStateManager.scale(-2.0F, 2.0F, -2.0F);
+      GlStateManager.scale(0.5F, 0.5F, 0.5F);
+      renderer.renderItem(entity, stack, Mode.NONE);
+      GlStateManager.popMatrix();
    }
 
    private void client$applyHandBob(float tickDelta) {

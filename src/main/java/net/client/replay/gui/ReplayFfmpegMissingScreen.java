@@ -9,12 +9,15 @@ import net.minecraft.client.gui.widget.ButtonWidget;
 
 /**
  * 没找到 ffmpeg 时先问一句，而不是闷头写一堆 PNG 帧。
- * 三个选择：改 PNG 帧、照旧渲染（无 ffmpeg 时输出纯 Java MJPEG AVI）、取消。
+ * 1.0.3：删除纯 Java MJPEG/AVI 选项，只保留「改用 PNG 帧」和「取消」。
+ * 取消或直接退出时回到打开提示页的来源界面，不再粗暴地 {@code setScreen(null)}。
  */
 public final class ReplayFfmpegMissingScreen extends Screen {
+    private final Screen returnTo;
     private final Runnable onProceed;
 
-    public ReplayFfmpegMissingScreen(Runnable onProceed) {
+    public ReplayFfmpegMissingScreen(Screen returnTo, Runnable onProceed) {
+        this.returnTo = returnTo;
         this.onProceed = onProceed;
     }
 
@@ -34,8 +37,7 @@ public final class ReplayFfmpegMissingScreen extends Screen {
         int cx = width / 2;
         int y = height / 2 + 16;
         this.buttons.add(new ButtonWidget(0, cx - bw - 4, y, bw, bh, "改用 PNG 帧"));
-        this.buttons.add(new ButtonWidget(1, cx + 4, y, bw, bh, "继续渲染（无 ffmpeg 出 AVI）"));
-        this.buttons.add(new ButtonWidget(2, cx - bw / 2, y + 26, bw, bh, "取消，停止渲染"));
+        this.buttons.add(new ButtonWidget(1, cx + 4, y, bw, bh, "取消，返回"));
     }
 
     @Override
@@ -47,7 +49,7 @@ public final class ReplayFfmpegMissingScreen extends Screen {
                 cx, this.height / 2 - 38, 0xFFBDBDBD);
         this.drawCenteredString(this.textRenderer, "· 改用 PNG 帧：输出图片序列，可自行合成",
                 cx, this.height / 2 - 20, 0xFF9E9E9E);
-        this.drawCenteredString(this.textRenderer, "· 继续渲染：直接写纯 Java MJPEG 视频（.avi）",
+        this.drawCenteredString(this.textRenderer, "· 取消：返回打开本页之前的界面",
                 cx, this.height / 2 - 8, 0xFF9E9E9E);
         super.render(mouseX, mouseY, tickDelta);
     }
@@ -56,21 +58,21 @@ public final class ReplayFfmpegMissingScreen extends Screen {
     protected void buttonClicked(ButtonWidget button) {
         ReplayConfig config = ReplayClient.getConfig();
         if (config == null) {
-            this.client.setScreen(null);
+            this.closeToSource();
             return;
         }
         if (button.id == 0) {
             config.encoder = "png";
             config.save();
-        } else if (button.id == 1) {
-            config.encoder = "mjpeg";
-            config.save();
-        } else {
             this.client.setScreen(null);
-            return;
+            if (this.onProceed != null) this.onProceed.run();
+        } else {
+            this.closeToSource();
         }
-        this.client.setScreen(null);
-        if (this.onProceed != null) this.onProceed.run();
+    }
+
+    private void closeToSource() {
+        this.client.setScreen(this.returnTo);
     }
 
     @Override

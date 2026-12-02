@@ -40,7 +40,7 @@ public final class ClientPanorama {
 
     private static NativeImageBackedTexture texture;
     private static Identifier textureId;
-    private static boolean failed;
+    private static long retryAtMillis;
     private static float lastWidth = -1f;
     private static float lastHeight = -1f;
 
@@ -49,7 +49,11 @@ public final class ClientPanorama {
 
     /** 按窗口尺寸与时间画一屏全景背景（GUI 坐标，单位是 Screen.width/height）。 */
     public static void render(MinecraftClient mc, int width, int height) {
-        if (mc == null || width <= 0 || height <= 0 || failed) {
+        if (mc == null || width <= 0 || height <= 0) {
+            return;
+        }
+        long now = System.currentTimeMillis();
+        if (now < retryAtMillis) {
             return;
         }
         try {
@@ -57,7 +61,7 @@ public final class ClientPanorama {
             if (textureId == null) {
                 return;
             }
-            float ticks = (float) (System.currentTimeMillis() % 10000000L) / 50f;
+            float ticks = (float) (now % 10000000L) / 50f;
             // 1.0.2_20：设置页现在在世界内也会铺这层全景，而窗口的深度缓冲里还留着
             // 上一帧世界的深度 —— 不关深度测试的话，天空盒会被地形挡住，全景纹理里
             // 混进场景，背景就变成一块块糊掉的地形。
@@ -72,8 +76,10 @@ public final class ClientPanorama {
             GlStateManager.viewport(0, 0, mc.width, mc.height);
             drawScreenQuad(mc, width, height);
             GlStateManager.enableDepthTest();
-        } catch (Throwable ignored) {
-            failed = true;
+        } catch (Throwable t) {
+            // 一次 GL 失败不再永久关闭全景；退避 5 秒后重试，避免每帧刷异常。
+            retryAtMillis = System.currentTimeMillis() + 5000L;
+            net.client.util.ClientLog.warn("全景背景渲染失败，5 秒后重试", t);
         }
     }
 

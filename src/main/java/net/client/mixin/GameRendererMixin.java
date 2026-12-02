@@ -6,15 +6,16 @@ import net.client.ClientConfig;
 import net.client.util.AfterimageHandler;
 import net.client.util.FovController;
 import net.client.util.FreelookHandler;
-import net.client.util.OverlayRender;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.option.GameOptions;
+import net.minecraft.client.util.Window;
 import net.minecraft.client.render.GameRenderer;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.LivingEntity;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.LayeredBiomeSource;
 import net.minecraft.world.World;
+import org.lwjgl.input.Mouse;
 import org.lwjgl.opengl.GL11;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
@@ -66,13 +67,16 @@ public class GameRendererMixin {
    @Inject(
       method = {"renderWorld(IFJ)V"},
       at = {@At(
-         value = "INVOKE",
-         target = "Lnet/minecraft/client/render/GameRenderer;renderHand(FI)V",
+         value = "FIELD",
+         target = "Lnet/minecraft/client/render/GameRenderer;renderHand:Z",
          shift = Shift.BEFORE
       )}
    )
    private void client$afterimage(int anaglyphFilter, float tickDelta, long limitTime, CallbackInfo ci) {
       AfterimageHandler.onRenderWorld(tickDelta);
+      // 和 Soar 的 EventRender3D 同一个时机（renderHand 之前，矩阵仍是相机坐标系）。
+      net.client.feature.Breadcrumbs.render(tickDelta);
+      net.client.feature.JumpCircles.render(tickDelta);
    }
 
    @Inject(
@@ -272,11 +276,70 @@ public class GameRendererMixin {
       }
    }
 
+   /**
+    * 动态模糊（着色器模式）：Soar 在 Framebuffer.bindFramebuffer(Z) 之前把 ShaderGroup 挂上去，
+    * 这里落在同一位置——原版 GUI 着色器（菜单淡入模糊）跑完之后、HUD/界面开始画之前，
+    * 所以模糊只作用在世界画面上，不模糊 HUD 文字。
+    */
    @Inject(
-      method = {"renderWorld"},
+      method = {"render(FJ)V"},
+      at = {@At(
+         value = "INVOKE",
+         target = "Lnet/minecraft/client/gl/Framebuffer;bind(Z)V",
+         shift = Shift.BEFORE
+      )}
+   )
+   private void client$motionBlur(float tickDelta, long nanoTime, CallbackInfo ci) {
+      net.client.feature.MotionBlur.applyShader(tickDelta);
+   }
+
+   /**
+    * 客户端 UI 粒子：所有界面（主菜单、设置、物品栏……）都在最后统一画一层，
+    * 不受某个 Screen 有没有重写 render 影响。这里自己铺一套 GUI 正交矩阵，
+    * 免得界面的矩阵/缩放还没还原。
+    */
+   @Inject(
+      method = {"render(FJ)V"},
       at = {@At("TAIL")}
    )
-   private void client$worldTail(float tickDelta, long nanoTime, CallbackInfo ci) {
-      OverlayRender.render(tickDelta);
+   private void client$uiOverlay(float tickDelta, long nanoTime, CallbackInfo ci) {
+      MinecraftClient mc = MinecraftClient.getInstance();
+      if (mc == null || mc.currentScreen == null) {
+         return;
+      }
+      boolean particles = ClientConfig.uiParticles;
+      boolean clicks = ClientConfig.clickEffect;
+      if (!particles && !clicks) {
+         return;
+      }
+      Window window = new Window(mc);
+      int sw = (int)window.getScaledWidth();
+      int sh = (int)window.getScaledHeight();
+      if (sw <= 0 || sh <= 0) {
+         return;
+      }
+      int mouseX = Mouse.getX() * sw / mc.width;
+      int mouseY = sh - Mouse.getY() * sh / mc.height - 1;
+      GlStateManager.matrixMode(5889);
+      GlStateManager.pushMatrix();
+      GlStateManager.loadIdentity();
+      GlStateManager.ortho(0.0D, sw, sh, 0.0D, 1000.0D, 3000.0D);
+      GlStateManager.matrixMode(5888);
+      GlStateManager.pushMatrix();
+      GlStateManager.loadIdentity();
+      GlStateManager.translate(0.0F, 0.0F, -2000.0F);
+      try {
+         if (particles) {
+            net.client.feature.UiParticles.render(sw, sh, mouseX, mouseY);
+         }
+         if (clicks) {
+            net.client.feature.ClickEffects.render(sw, sh);
+         }
+      } finally {
+         GlStateManager.popMatrix();
+         GlStateManager.matrixMode(5889);
+         GlStateManager.popMatrix();
+         GlStateManager.matrixMode(5888);
+      }
    }
 }

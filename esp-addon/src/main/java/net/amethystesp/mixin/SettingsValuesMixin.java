@@ -2,6 +2,7 @@ package net.amethystesp.mixin;
 
 import net.amethystesp.AmethystSettings;
 import net.amethystesp.EspConfig;
+import net.client.settings.SettingsValues;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
@@ -9,7 +10,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 /**
- * Amethyst Client 1.0.2_24 把所有设置的取值/写入集中到了
+ * Amethyst Client 1.0.3 把所有设置的取值/写入集中到了
  * {@code net.client.settings.SettingsValues} 的四个静态方法（都按 key 分派）。
  *
  * <p>界面上点开关走 {@code toggle}，绘制开关走 {@code isOn}，颜色块走 {@code colorOf} /
@@ -18,7 +19,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
  *
  * <p>目标类不是 MC 的映射类，全部 remap = false；require = 0 保证客户端改签名时不影响启动。
  */
-@Mixin(targets = "net.client.settings.SettingsValues", remap = false)
+@Mixin(value = SettingsValues.class, remap = false)
 public class SettingsValuesMixin {
 
     @Inject(method = "isOn", at = @At("HEAD"), cancellable = true, remap = false, require = 0)

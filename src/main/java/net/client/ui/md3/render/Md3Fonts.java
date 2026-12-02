@@ -1,5 +1,7 @@
 package net.client.ui.md3.render;
 
+import net.client.ClientConfig;
+import net.client.ui.ScreenRenderFlag;
 import net.client.ui.md3.theme.Md3Type;
 
 import java.util.HashMap;
@@ -53,13 +55,23 @@ public final class Md3Fonts {
 
     public static float width(String text, Md3Type type) {
         Md3Font font = get(type);
-        if (font == null) return text.length() * type.size * 0.55f;
+        if (font == null) return text == null ? 0f : text.length() * type.size * 0.55f;
         return font.width(text, type.tracking);
     }
 
     public static float draw(Md3Canvas canvas, String text, float x, float yTop, Md3Type type, int color) {
+        return draw(canvas, text, x, yTop, type, color,
+                ClientConfig.fontShadow || ScreenRenderFlag.forceFontShadow());
+    }
+
+    /** 显式阴影开关：原版 TextRenderer 接管时由调用方统一画一层，避免两边各画一次。 */
+    public static float draw(Md3Canvas canvas, String text, float x, float yTop, Md3Type type,
+                             int color, boolean withShadow) {
         Md3Font font = get(type);
         if (font == null) return 0f;
+        if (withShadow) {
+            font.draw(canvas, text, x + 0.75f, yTop + 0.75f, 0x99000000, type.tracking);
+        }
         font.draw(canvas, text, x, yTop, color, type.tracking);
         return font.width(text, type.tracking);
     }

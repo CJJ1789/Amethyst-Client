@@ -118,7 +118,8 @@ public final class ReplayCommand {
             height = (int) Double.parseDouble(args[index++]);
         }
         if (index < args.length) {
-            encoder = args[index++].toLowerCase();
+            // 1.0.3：mjpeg / avi 已删除，命令里传入旧名字时统一迁到 ffmpeg。
+            encoder = ReplayConfig.normalizeEncoder(args[index++]);
         }
         if (width < 16 || height < 16) {
             ReplayClient.chat("分辨率太小。");
@@ -238,7 +239,7 @@ public final class ReplayCommand {
 
     private static void help() {
         ReplayClient.chat(".replay record start [name] | record stop | record status");
-        ReplayClient.chat(".replay render [name] [fps] [width] [height] [ffmpeg|png|mjpeg]");
+        ReplayClient.chat(".replay render [name] [fps] [width] [height] [ffmpeg|png]");
         ReplayClient.chat(".replay play [name]  |  .replay stop  |  .replay list");
         ReplayClient.chat(".replay gui  |  .replay config [key] [value]");
         ReplayClient.chat("Hotkeys: " + ReplayClient.recordKeyName() + " start recording, "

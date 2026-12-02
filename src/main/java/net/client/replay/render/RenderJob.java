@@ -94,7 +94,7 @@ public final class RenderJob {
         // H.264 要求偶数宽高。
         this.width = Math.max(2, capWidth - (capWidth & 1));
         this.height = Math.max(2, capHeight - (capHeight & 1));
-        this.encoder = encoder;
+        this.encoder = net.client.replay.config.ReplayConfig.normalizeEncoder(encoder);
         this.sourceCamera = sourceCamera;
         this.background = background;
         // Only the player camera has a meaningful F5 perspective.  Free/target
@@ -248,7 +248,7 @@ public final class RenderJob {
             long begin = System.nanoTime();
             if (background) {
                 // One export frame per client frame keeps input/tick responsive
-                // while the user is playing.  A 4K MJPEG frame can still take
+                // while the user is playing.  A 4K frame can still take
                 // longer than a frame; that cost is in the encoder, not in an
                 // unbounded loop.
                 renderOneFrame();
@@ -296,12 +296,7 @@ public final class RenderJob {
         }
         java.util.List<String> binaries = FfmpegLocator.findAllCached();
         ReplayClient.LOGGER.info("[replay] ffmpeg candidates: {}", binaries);
-        if ("mjpeg".equals(encoder) || "avi".equals(encoder)) {
-            File output = new File(ReplayPaths.exportsDir(), base + ".avi");
-            writer = new MjpegAviWriter(output, width, height, fps, (int) totalFrames, audio, startTimeNanos / 1.0e9D);
-            outputDescription = output.getAbsolutePath();
-            ReplayClient.chat("MJPEG AVI -> " + output.getName() + "（纯 Java，无需 ffmpeg）");
-        } else if ("ffmpeg".equals(encoder)) {
+        if ("ffmpeg".equals(encoder)) {
             File output = new File(ReplayPaths.exportsDir(), base + ".mp4");
             for (String binary : binaries) {
                 try {
@@ -316,12 +311,9 @@ public final class RenderJob {
                 }
             }
             if (writer == null) {
-                // 没有 ffmpeg 就别再吐一堆 PNG 了：直接用纯 Java 写成 MJPEG AVI，是能直接播放的视频。
-                File aviFallback = new File(ReplayPaths.exportsDir(), base + ".avi");
-                writer = new MjpegAviWriter(aviFallback, width, height, fps, (int) totalFrames, audio, startTimeNanos / 1.0e9D);
-                outputDescription = aviFallback.getAbsolutePath();
-                ReplayClient.chat("未找到可用的 ffmpeg，改为纯 Java MJPEG AVI 输出：" + aviFallback.getName());
-                ReplayClient.LOGGER.info("[replay] ffmpeg unavailable, falling back to MJPEG AVI");
+                // 1.0.3：MJPEG/AVI 导出已删除；没有 ffmpeg 就明确报错，
+                // 由界面提示用户改用 PNG 帧，而不是偷偷换成 AVI。
+                throw new IOException("未找到可用的 ffmpeg，无法合成 MP4。请改用 PNG 帧或安装 ffmpeg。");
             }
         } else {
             File dir = new File(ReplayPaths.exportsDir(), base + "-frames");
@@ -393,7 +385,7 @@ public final class RenderJob {
         finishedNanos = System.nanoTime();
         if (writer != null) {
             if (writer instanceof PngSequenceWriter) {
-                ReplayClient.chat("PNG 帧已写完，正在调用 ffmpeg 合成 MP4（可能需要几十秒）...");
+                ReplayClient.chat("画面帧已写完，正在合成 MP4（可能需要几十秒）...");
             }
             writer.close();
             String description = writer.describe();

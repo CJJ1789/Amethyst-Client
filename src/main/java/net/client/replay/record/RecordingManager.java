@@ -30,6 +30,7 @@ import net.minecraft.world.chunk.ClientChunkProvider;
 import net.minecraft.client.sound.Sound;
 import net.minecraft.network.Packet;
 import net.minecraft.network.packet.s2c.play.PlayerListS2CPacket;
+import net.minecraft.network.packet.s2c.play.ParticleS2CPacket;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.ExperienceOrbEntity;
 import net.minecraft.entity.decoration.painting.PaintingEntity;
@@ -82,6 +83,8 @@ public final class RecordingManager {
         if (client.getNetworkHandler() != null) {
             current = client.getNetworkHandler().getClientConnection();
         }
+        // 录制时先把本地玩家的皮肤和披风纹理记下来；回放从主菜单启动时没有真实玩家可借。
+        net.client.replay.session.ReplayLocalSkin.capture(client.player);
         startWithConnection(current, name, true);
     }
 
@@ -239,6 +242,9 @@ public final class RecordingManager {
             startWithConnection(from, "auto", false);
         }
         if (!active || writer == null) return;
+        // 粒子已经由 ParticleManager 层记录成事件表；再把原包写进去只会在
+        // 回放时重复生成，且粒子包通常是录制流里体积最大的一类。
+        if (packet instanceof ParticleS2CPacket) return;
         if (connection == null) connection = from;
         if (from != connection) return;
         long elapsed = System.nanoTime() - startNanos;
@@ -324,6 +330,28 @@ public final class RecordingManager {
         }
     }
 
+    /** 由 ParticleManager 的注入点调用，记录客户端真正生成的一颗粒子。 */
+    public synchronized void onParticle(int id, double x, double y, double z,
+                                        double vx, double vy, double vz, int[] args) {
+        if (!active || writer == null) return;
+        if (ReplayClient.isReplayActive() || ReplayClient.isReplayCaptureActive()) return;
+        try {
+            ParticleEventRecord event = new ParticleEventRecord();
+            event.timeNanos = System.nanoTime() - startNanos;
+            event.id = id;
+            event.x = x;
+            event.y = y;
+            event.z = z;
+            event.velocityX = vx;
+            event.velocityY = vy;
+            event.velocityZ = vz;
+            event.args = args == null ? new int[0] : args.clone();
+            writer.writeParticleEvent(event);
+        } catch (Throwable t) {
+            ReplayClient.LOGGER.debug("Could not capture particle {}", id, t);
+        }
+    }
+
     public synchronized void sample(long nowNanos, float tickDelta) {
         if (!active || sampler == null || writer == null) return;
         if (!sampler.shouldSample(nowNanos)) return;
@@ -350,6 +378,10 @@ public final class RecordingManager {
             if (!active) ReplayClient.chat("当前没有在录制。");
             return;
         }
+        // 停止录制时再抓一次：披风纹理可能比皮肤晚加载，开始录制时还是 null。
+        if (client.player != null) {
+            net.client.replay.session.ReplayLocalSkin.capture(client.player);
+        }
         active = false;
         final long duration = System.nanoTime() - startNanos;
         // Mixing every recorded .ogg used to run on the client thread and was
@@ -359,11 +391,8 @@ public final class RecordingManager {
         final List<SoundEventRecord> eventsToMix = new ArrayList<SoundEventRecord>(soundEvents);
         soundEvents.clear();
         final ReplayMeta meta = new ReplayMeta();
-        meta.modVersion = net.client.util.ModVersion.get();
-        meta.minecraftVersion = "1.8.9";
         meta.recordedAtMillis = System.currentTimeMillis();
         meta.durationNanos = duration;
-        meta.sampleHz = ReplayClient.getConfig().sampleHz;
         meta.playerName = client.getSession() == null ? "" : client.getSession().getUsername();
         // 皮肤必须跟着回放一起存：回放是从主菜单启动的，那时没有"真实玩家"可供借用皮肤。
         try {
@@ -398,8 +427,6 @@ public final class RecordingManager {
             }
         }
         meta.contentStartNanos = firstChunkNanos >= 0L ? firstChunkNanos : 0L;
-        meta.fpsHint = ReplayClient.getConfig().defaultFps;
-        meta.notes = "Recorded with Client replay.";
 
         final RecordingWriter toSave = writer;
         // Detach immediately: the player can keep playing (or start another
@@ -423,7 +450,9 @@ public final class RecordingManager {
                     ReplayClient.LOGGER.info("[replay] sound: play() seen={} recorded={} kept={}",
                             ReplayClient.soundSeen, ReplayClient.soundRecorded, meta.soundEventCount);
                     ReplayClient.chat("回放已保存：" + file.getName() + "（" + meta.packetCount + " 个包，"
-                            + meta.snapshotCount + " 个快照" + (meta.soundEventCount > 0 ? "，含声音事件" : "") + "）");
+                            + meta.snapshotCount + " 个快照"
+                            + (meta.particleEventCount > 0 ? "，含粒子事件" : "")
+                            + (meta.soundEventCount > 0 ? "，含声音事件" : "") + "）");
                 } catch (Throwable t) {
                     ReplayClient.LOGGER.error("Could not save replay", t);
                     ReplayClient.chat("回放保存失败：" + t.getMessage());

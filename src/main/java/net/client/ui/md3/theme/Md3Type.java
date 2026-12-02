@@ -14,10 +14,12 @@ public enum Md3Type {
     BODY_LARGE(14, Weight.REGULAR, 0.1f, 20f),
     BODY_MEDIUM(12, Weight.REGULAR, 0.1f, 18f),
     BODY_SMALL(11, Weight.REGULAR, 0.1f, 16f),
-    /** 与原版 9px 字体同高的常规字重，用于接管原版文字。 */
-    VANILLA_TEXT(9, Weight.REGULAR, 0f, 12f),
-    /** 9px 逻辑尺寸，但使用 14px 图集，专供世界中的名牌/告示牌，放大后更清晰。 */
-    WORLD_TEXT(9, Weight.REGULAR, 0f, 12f, "regular_14"),
+    /** 高清 MD3（Noto Sans CJK SC）4x 图集，接管原版文字；1.0.3 缩到 7px/9px，避免 F3 等原版框被撑破。 */
+    VANILLA_TEXT(7, Weight.REGULAR, 0f, 9f, "noto_8"),
+    /** 1.0.3：聊天栏 / 输入框专用，缩小到 7px、9px 行高，和原版聊天栏对齐。 */
+    CHAT_TEXT(7, Weight.REGULAR, 0f, 9f, "noto_8"),
+    /** 世界中的名牌/告示牌复用同一张高清图集。 */
+    WORLD_TEXT(8, Weight.REGULAR, 0f, 11f, "noto_8"),
     LABEL_LARGE(13, Weight.MEDIUM, 0.3f, 19f),
     LABEL_MEDIUM(12, Weight.MEDIUM, 0.4f, 17f),
     LABEL_SMALL(10, Weight.MEDIUM, 0.5f, 15f);

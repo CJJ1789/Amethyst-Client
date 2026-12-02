@@ -59,11 +59,39 @@ public final class Md3Gl {
     }
 
     private static boolean isGrayscale(BufferedImage image) {
-        return image.getColorModel().getColorSpace().getType() == java.awt.color.ColorSpace.TYPE_GRAY;
+        java.awt.image.ColorModel cm = image.getColorModel();
+        if (cm.getColorSpace().getType() == java.awt.color.ColorSpace.TYPE_GRAY) {
+            return true;
+        }
+        // 调色板 PNG（4-bit / 8-bit indexed）也按灰度处理，前提是调色板里每个
+        // 颜色的 R=G=B。字体图集压缩成 16 级灰度调色板后仍走 1 字节/像素上传，
+        // 不会退回 RGBA 让字体显存翻四倍。
+        if (cm instanceof java.awt.image.IndexColorModel) {
+            java.awt.image.IndexColorModel icm = (java.awt.image.IndexColorModel) cm;
+            int n = icm.getMapSize();
+            for (int i = 0; i < n; i++) {
+                if (icm.getRed(i) != icm.getGreen(i) || icm.getGreen(i) != icm.getBlue(i)) {
+                    return false;
+                }
+            }
+            return true;
+        }
+        return false;
     }
 
     /** 灰度图直接读光栅字节，省掉 getRGB 的 int[]（4096×4096 图集就是 64 MB）。 */
     private static byte[] grayPixels(BufferedImage image, int w, int h) {
+        java.awt.image.ColorModel cm = image.getColorModel();
+        if (cm instanceof java.awt.image.IndexColorModel) {
+            java.awt.image.IndexColorModel icm = (java.awt.image.IndexColorModel) cm;
+            int[] samples = new int[w * h];
+            image.getRaster().getSamples(0, 0, w, h, 0, samples);
+            byte[] out = new byte[w * h];
+            for (int i = 0; i < out.length; i++) {
+                out[i] = (byte) icm.getRed(samples[i]);
+            }
+            return out;
+        }
         java.awt.image.Raster raster = image.getRaster();
         java.awt.image.DataBuffer db = raster.getDataBuffer();
         if (raster.getNumBands() == 1 && db instanceof java.awt.image.DataBufferByte) {
@@ -153,12 +181,12 @@ public final class Md3Gl {
     public static BufferedImage loadPng(String path) {
         try (java.io.InputStream in = Md3Gl.class.getResourceAsStream(path)) {
             if (in == null) {
-                System.err.println("[MD3] missing texture " + path);
+                net.client.Client.LOGGER.warn("[MD3] 缺少贴图 {}", path);
                 return null;
             }
             return javax.imageio.ImageIO.read(in);
         } catch (Exception e) {
-            System.err.println("[MD3] failed to read " + path + ": " + e);
+            net.client.Client.LOGGER.warn("[MD3] 贴图读取失败 {}: {}", path, e.toString());
             return null;
         }
     }

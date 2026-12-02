@@ -10,6 +10,7 @@ import net.client.ui.md3.widget.Md3TextField;
 import net.client.ime.ImeBridge;
 import net.client.ui.ClientTheme;
 import net.client.ui.ClientUi;
+import net.client.ui.UiScale;
 import net.minecraft.client.gui.screen.Screen;
 import org.lwjgl.input.Keyboard;
 
@@ -71,6 +72,8 @@ public class ScoreboardSettingsScreen extends Screen {
 
    @Override
    public void render(int mouseX, int mouseY, float tickDelta) {
+      mouseX = UiScale.mouseX(mouseX, this.width);
+      mouseY = UiScale.mouseY(mouseY, this.height);
       long now = System.nanoTime();
       this.dt = this.lastNanos == 0L ? 0.016f : Math.min(0.05f, (now - this.lastNanos) / 1.0E9f);
       this.lastNanos = now;
@@ -127,6 +130,8 @@ public class ScoreboardSettingsScreen extends Screen {
 
    @Override
    protected void mouseClicked(int mouseX, int mouseY, int button) {
+      mouseX = UiScale.mouseX(mouseX, this.width);
+      mouseY = UiScale.mouseY(mouseY, this.height);
       if (button == 0) {
          this.mouseDown = true;
       }
@@ -161,6 +166,8 @@ public class ScoreboardSettingsScreen extends Screen {
 
    @Override
    protected void mouseReleased(int mouseX, int mouseY, int button) {
+      mouseX = UiScale.mouseX(mouseX, this.width);
+      mouseY = UiScale.mouseY(mouseY, this.height);
       this.mouseDown = false;
    }
 

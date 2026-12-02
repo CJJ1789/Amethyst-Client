@@ -63,10 +63,18 @@ public class Md3TextField extends Md3Widget {
 
         if (variant == Variant.FILLED) {
             c.roundRectTop(x, y, w, h, 4f, t.colors.surfaceContainerHighest);
-            c.fill(x, y + h - (focused ? 2f : 1f), w, focused ? 2f : 1f, accent);
+            if (focused && t.gradient && !error) {
+                c.gradientRoundRect(x, y + h - 2f, w, 2f, 0f, t.accent1, t.accent2);
+            } else {
+                c.fill(x, y + h - (focused ? 2f : 1f), w, focused ? 2f : 1f, accent);
+            }
         } else {
             c.roundRect(x, y, w, h, 4f, surface != 0 ? surface : t.colors.surface);
-            c.strokeRoundRect(x, y, w, h, 4f, focused ? 2f : 1f, accent);
+            if (focused && t.gradient && !error) {
+                c.gradientStrokeRoundRect(x, y, w, h, 4f, 2f, t.accent1, t.accent2);
+            } else {
+                c.strokeRoundRect(x, y, w, h, 4f, focused ? 2f : 1f, accent);
+            }
         }
 
         float textX = x + 16f;

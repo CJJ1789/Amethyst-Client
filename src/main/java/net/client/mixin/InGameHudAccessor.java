@@ -10,4 +10,7 @@ import org.spongepowered.asm.mixin.gen.Accessor;
 public interface InGameHudAccessor {
    @Accessor("debugHud")
    DebugHud client$debugHud();
+
+   @Accessor("ticks")
+   int client$ticks();
 }

@@ -2,16 +2,24 @@ package net.client.mixin;
 
 import net.client.ClientConfig;
 import net.client.ClientScreen;
+import net.client.feature.AppleSkinOverlay;import net.client.feature.Breadcrumbs;
+import net.client.feature.CombatFeatures;
+import net.client.feature.JumpCircles;
+import net.client.input.RawInputSupport;
 import net.client.util.AfterimageHandler;
 import net.client.util.FreelookHandler;
 import net.client.util.OldBlockHitSwing;
+import net.client.replay.ReplayClient;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gui.screen.Screen;
 import net.minecraft.client.gui.screen.TitleScreen;
+import net.minecraft.block.Blocks;
 import net.minecraft.client.option.GameOptions;
-import net.minecraft.entity.player.ClientPlayerEntity;
 import net.minecraft.util.hit.BlockHitResult;
+import net.minecraft.util.math.BlockPos;
+import net.minecraft.entity.player.ClientPlayerEntity;
 import org.lwjgl.input.Keyboard;
+import org.lwjgl.input.Mouse;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.Unique;
@@ -25,11 +33,19 @@ public class MinecraftClientMixin {
    @Shadow
    private Screen currentScreen;
    @Shadow
+   private int width;
+   @Shadow
+   private int height;
+   @Shadow
    private ClientPlayerEntity player;
    @Shadow
    private GameOptions options;
    @Shadow
    private int attackCooldown;
+   @Shadow
+   public net.minecraft.client.world.ClientWorld world;
+   @Shadow
+   public net.minecraft.client.particle.ParticleManager particleManager;
    @Shadow
    public BlockHitResult result;
    @Unique
@@ -38,6 +54,10 @@ public class MinecraftClientMixin {
    @Shadow
    public void setScreen(Screen screen) {
    }
+
+   // 1.0.3_18：点击特效的注入点搬到了 Screen.handleMouse() 的 HEAD（见 ScreenMixin）。
+   // 原来这里挂在 tick() 里 currentScreen.handleMouse() 那个 INVOKE 上，而那段循环只在
+   // currentScreen == null || passEvents 时执行 —— 开着界面时根本走不到，所以一直不生效。
 
    /**
     * 1.0.1_16：原版 getMaxFramerate() 在「没有世界但有界面」（标题界面、各种菜单）时硬编码返回 30，
@@ -55,30 +75,31 @@ public class MinecraftClientMixin {
    }
 
    /**
-    * 攻击守卫（HEAD）：1.0.1_29 起「攻击手感优化」改成后台常开、界面上没有开关——
-    * 每次点击前清掉攻击冷却（原「无点击冷却」），CPS 限流早已移除，不再拦截任何点击。
+    * 攻击延迟修复（Soar HitDelayFixMod）：每次点击前把 {@code leftClickCounter}
+    * （Yarn 里叫 attackCooldown）清零。原版这个计数器会在攻击后压 10 tick，导致连点
+    * 时中间有几下完全打不出去；清零后每一 tick 的点击都能生效。
+    * 和 Soar 一样只做这一处，不看命中结果。
     */
    @Inject(
       method = {"doAttack"},
       at = {@At("HEAD")}
    )
    private void client$attackGuard(CallbackInfo ci) {
+      // 原来客户端就一直在清，这里不再单独给开关，行为和旧实现合并。
       this.attackCooldown = 0;
+
    }
 
    /**
-    * Hit Delay Fix（RETURN）：命中实体后立即清掉攻击冷却，避免上一次空挥残留的 10 tick
-    * 冷却延续到下一次有效攻击；空挥/未命中实体时不干预，保持原版冷却行为。
-    * 1.0.1_29 起常开，不再看配置开关。
+    * 动态模糊（累积缓冲模式）：Soar 在 updateDisplay 起点调 glAccum。
+    * 这个时机主 framebuffer 已经 blit 到后缓冲、还没 swap，所以累积的是整帧合成图。
     */
    @Inject(
-      method = {"doAttack"},
-      at = {@At("RETURN")}
+      method = {"updateDisplay"},
+      at = {@At("HEAD")}
    )
-   private void client$hitDelayFix(CallbackInfo ci) {
-      if (this.result != null && this.result.type == BlockHitResult.Type.ENTITY && this.result.entity != null) {
-         this.attackCooldown = 0;
-      }
+   private void client$motionBlurAccum(CallbackInfo ci) {
+      net.client.feature.MotionBlur.applyAccum();
    }
 
    @Inject(
@@ -88,6 +109,26 @@ public class MinecraftClientMixin {
    private void client$oldBlockHitSwing(boolean breaking, CallbackInfo ci) {
       if (breaking) {
          OldBlockHitSwing.keepAlive((MinecraftClient)(Object)this);
+      }
+      // Soar OldAnimations 的 Pushing：按住右键（举盾/吃东西）同时挖方块时，
+      // 每一帧都重新起手，手臂不停挥（1.7 的观感），并持续喷方块碎屑。
+      if (!ClientConfig.oldPush || !breaking || this.player == null || this.world == null || this.options == null) {
+         return;
+      }
+      if (this.result == null || this.result.type != BlockHitResult.Type.BLOCK) {
+         return;
+      }
+      if (!this.options.useKey.isPressed() || !this.player.abilities.allowModifyWorld) {
+         return;
+      }
+      BlockPos pos = this.result.getBlockPos();
+      if (this.world.getBlockState(pos).getBlock() == Blocks.AIR) {
+         return;
+      }
+      this.particleManager.addBlockBreakingParticles(pos, this.result.direction);
+      if (!this.player.handSwinging || this.player.handSwingTicks >= 3 || this.player.handSwingTicks < 0) {
+         this.player.handSwingTicks = -1;
+         this.player.handSwinging = true;
       }
    }
 
@@ -108,7 +149,15 @@ public class MinecraftClientMixin {
       }
 
       this.client$shiftWasDown = shiftDown;
+      RawInputSupport.update((MinecraftClient) (Object) this);
       AfterimageHandler.tick();
+      CombatFeatures.tick();
+      JumpCircles.tick();
+      Breadcrumbs.tick();
+      AppleSkinOverlay.tick();
+      if (ReplayClient.isReplayActive() || ReplayClient.isReplayCaptureActive()) {
+         OldBlockHitSwing.keepAlive((MinecraftClient)(Object)this, true);
+      }
       FreelookHandler.tick();
 
       if (ClientConfig.autoSprint

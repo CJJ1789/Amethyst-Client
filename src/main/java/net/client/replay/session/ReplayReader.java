@@ -3,6 +3,7 @@ package net.client.replay.session;
 import net.client.replay.record.ReplayMeta;
 import net.client.replay.record.PacketCodec;
 import net.client.replay.record.SnapshotSample;
+import net.client.replay.record.ParticleEventRecord;
 import net.client.replay.util.ReplayPaths;
 
 import java.io.BufferedInputStream;
@@ -24,6 +25,9 @@ import java.util.zip.ZipFile;
  * snapshots.bin. No ReplayMod format compatibility is involved.
  */
 public final class ReplayReader implements AutoCloseable {
+    /** 单个回放解压后的总大小上限（含 packets/snapshots/audio）。 */
+    private static final long MAX_REPLAY_BYTES = 8L * 1024L * 1024L * 1024L;
+
     public static final class PacketRecord {
         public final long timeNanos;
         public final String className;
@@ -64,15 +68,18 @@ public final class ReplayReader implements AutoCloseable {
     private final File audioFile;
     private final File gameAudioFile;
     private final File soundEventsFile;
+    private final File particleEventsFile;
     private final java.util.Map<Integer, SnapshotSample> sampleCache = new java.util.HashMap<Integer, SnapshotSample>();
 
     private ReplayReader(File file, ReplayMeta meta, File packetFile, File snapshotFile,
-                         File audioFile, File gameAudioFile, File soundEventsFile) throws IOException {
+                         File audioFile, File gameAudioFile, File soundEventsFile,
+                         File particleEventsFile) throws IOException {
         this.file = file;
         this.meta = meta;
         this.audioFile = audioFile;
         this.gameAudioFile = gameAudioFile;
         this.soundEventsFile = soundEventsFile;
+        this.particleEventsFile = particleEventsFile;
         this.formatVersion = meta != null && meta.formatVersion >= 2 ? 2 : 1;
         RandomAccessFile packets = new RandomAccessFile(packetFile, "r");
         RandomAccessFile snapshots;
@@ -104,6 +111,7 @@ public final class ReplayReader implements AutoCloseable {
 
     public static ReplayReader open(File file) throws IOException {
         ZipFile zip = new ZipFile(file);
+        File cache = null;
         try {
             ReplayMeta meta;
             ZipEntry metaEntry = zip.getEntry("meta.json");
@@ -111,18 +119,21 @@ public final class ReplayReader implements AutoCloseable {
             try (InputStream in = zip.getInputStream(metaEntry)) {
                 meta = ReplayMeta.fromJson(readString(in));
             }
-            File cache = new File(ReplayPaths.cacheDir(), file.getName() + "-" + file.length()
+            cache = new File(ReplayPaths.cacheDir(), file.getName() + "-" + file.length() + "-" + file.lastModified()
                     + "-v" + Math.max(1, meta.formatVersion));
             if (!cache.isDirectory() && !cache.mkdirs()) throw new IOException("Could not create cache " + cache);
             File packetCache = new File(cache, "packets.bin");
             File snapshotCache = new File(cache, "snapshots.bin");
-            extract(zip, "packets.bin", packetCache);
-            extract(zip, "snapshots.bin", snapshotCache);
+            // 回放文件是用户间可以互相发送的输入，不能让一个构造出来的 zip 把磁盘写满。
+            long budget = MAX_REPLAY_BYTES;
+            budget -= extract(zip, "packets.bin", packetCache, budget);
+            budget -= extract(zip, "snapshots.bin", snapshotCache, budget);
             File audioCache = new File(cache, "audio.wav");
             if (zip.getEntry("audio.wav") != null) {
                 try {
-                    extract(zip, "audio.wav", audioCache);
+                    budget -= extract(zip, "audio.wav", audioCache, budget);
                 } catch (Throwable ignored) {
+                    audioCache.delete();
                     audioCache = null;
                 }
             } else {
@@ -131,8 +142,9 @@ public final class ReplayReader implements AutoCloseable {
             File gameAudioCache = new File(cache, "gameaudio.wav");
             if (zip.getEntry("gameaudio.wav") != null) {
                 try {
-                    extract(zip, "gameaudio.wav", gameAudioCache);
+                    budget -= extract(zip, "gameaudio.wav", gameAudioCache, budget);
                 } catch (Throwable ignored) {
+                    gameAudioCache.delete();
                     gameAudioCache = null;
                 }
             } else {
@@ -141,14 +153,31 @@ public final class ReplayReader implements AutoCloseable {
             File soundsCache = new File(cache, "soundevents.bin");
             if (zip.getEntry("soundevents.bin") != null) {
                 try {
-                    extract(zip, "soundevents.bin", soundsCache);
+                    budget -= extract(zip, "soundevents.bin", soundsCache, budget);
                 } catch (Throwable ignored) {
+                    soundsCache.delete();
                     soundsCache = null;
                 }
             } else {
                 soundsCache = null;
             }
-            return new ReplayReader(file, meta, packetCache, snapshotCache, audioCache, gameAudioCache, soundsCache);
+            File particlesCache = new File(cache, "particles.bin");
+            if (zip.getEntry("particles.bin") != null) {
+                try {
+                    budget -= extract(zip, "particles.bin", particlesCache, budget);
+                } catch (Throwable ignored) {
+                    particlesCache.delete();
+                    particlesCache = null;
+                }
+            } else {
+                particlesCache = null;
+            }
+            return new ReplayReader(file, meta, packetCache, snapshotCache,
+                    audioCache, gameAudioCache, soundsCache, particlesCache);
+        } catch (IOException | RuntimeException e) {
+            // 解压到一半失败（含超过大小上限）时把本次缓存整体删掉，别把几 GB 的半成品留在磁盘。
+            deleteTree(cache);
+            throw e;
         } finally {
             zip.close();
         }
@@ -169,17 +198,43 @@ public final class ReplayReader implements AutoCloseable {
         return new String(out.toByteArray(), "UTF-8");
     }
 
-    private static void extract(ZipFile zip, String name, File out) throws IOException {
+    private static void deleteTree(File file) {
+        if (file == null) return;
+        File[] children = file.listFiles();
+        if (children != null) {
+            for (File child : children) deleteTree(child);
+        }
+        file.delete();
+    }
+
+    private static long extract(ZipFile zip, String name, File out, long limit) throws IOException {
         ZipEntry entry = zip.getEntry(name);
         if (entry == null) throw new IOException("Missing " + name);
+        if (limit <= 0L) {
+            throw new IOException("回放解压后超过大小上限（" + (MAX_REPLAY_BYTES >> 20) + " MiB）");
+        }
+        long declared = entry.getSize();
+        if (declared > limit) {
+            throw new IOException(name + " 声明大小 " + declared + " 超过剩余上限 " + limit);
+        }
+        long written = 0L;
         try (InputStream in = new BufferedInputStream(zip.getInputStream(entry));
              OutputStream os = new FileOutputStream(out)) {
             byte[] buffer = new byte[8192];
             int read;
             while ((read = in.read(buffer)) >= 0) {
+                written += read;
+                if (written > limit) {
+                    throw new IOException(name + " 解压后超过大小上限（" + (MAX_REPLAY_BYTES >> 20) + " MiB）");
+                }
                 os.write(buffer, 0, read);
             }
+        } catch (IOException e) {
+            // 不要把一个写到一半的超大文件留在缓存里。
+            out.delete();
+            throw e;
         }
+        return written;
     }
 
     private void indexPackets() throws IOException {
@@ -323,6 +378,30 @@ public final class ReplayReader implements AutoCloseable {
     public boolean hasSoundEvents() {
         return soundEventsFile != null && soundEventsFile.isFile() && soundEventsFile.length() > 0L;
     }
+
+    public boolean hasParticleEvents() {
+        return particleEventsFile != null && particleEventsFile.isFile() && particleEventsFile.length() > 0L;
+    }
+
+    /**
+     * Reads the optional client-side particle table. Missing/corrupt files are
+     * treated as "no particle events", so old replays remain playable.
+     */
+    public java.util.List<ParticleEventRecord> readParticleEvents() {
+        java.util.List<ParticleEventRecord> list = new java.util.ArrayList<ParticleEventRecord>();
+        if (!hasParticleEvents()) return list;
+        try (DataInputStream in = new DataInputStream(new BufferedInputStream(new FileInputStream(particleEventsFile))) ) {
+            if (in.readInt() != ParticleEventRecord.MAGIC) return list;
+            while (true) {
+                list.add(ParticleEventRecord.read(in));
+            }
+        } catch (java.io.EOFException ignored) {
+        } catch (Throwable ignored) {
+            list.clear();
+        }
+        return list;
+    }
+
 
     public java.util.List<net.client.replay.record.SoundEventRecord> readSoundEvents() {
         java.util.List<net.client.replay.record.SoundEventRecord> list = new java.util.ArrayList<net.client.replay.record.SoundEventRecord>();

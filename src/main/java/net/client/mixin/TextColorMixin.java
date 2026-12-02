@@ -1,7 +1,6 @@
 package net.client.mixin;
 
 import net.client.ClientConfig;
-import net.client.ui.ClientTheme;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gui.screen.GameMenuScreen;
 import net.minecraft.client.font.TextRenderer;
@@ -61,7 +60,8 @@ public class TextColorMixin {
       }
       int rgb = color & 0xFFFFFF;
       if (rgb == 0xFFFFFF || rgb == 0xE0E0E0) {
-         return ClientTheme.get().colors.onSurface;
+         // 1.0.3_30：亮色页面也保留白字，靠强制字体阴影保证可读性。
+         return 0xFFFFFFFF;
       }
       return color;
    }

@@ -11,6 +11,13 @@ public final class Md3Progress {
     public static void linear(Md3Canvas c, float x, float y, float w,
                               int color, int trackColor, float value,
                               boolean indeterminate, float time) {
+        linear(c, x, y, w, color, color, trackColor, value, indeterminate, time, false);
+    }
+
+    /** 1.0.3_26：渐变版本 —— gradient=true 时进度条用 color1→color2。 */
+    public static void linear(Md3Canvas c, float x, float y, float w,
+                              int color1, int color2, int trackColor, float value,
+                              boolean indeterminate, float time, boolean gradient) {
         float h = 4f;
         c.roundRect(x, y, w, h, 2f, trackColor);
         if (indeterminate) {
@@ -19,9 +26,18 @@ public final class Md3Progress {
             float eased = net.client.ui.md3.anim.Md3Anim.emphasized(p);
             float barW = w * (0.30f + 0.18f * (float) Math.sin(p * Math.PI));
             float bx = x + (w - barW) * eased;
-            c.roundRect(bx, y, barW, h, 2f, color);
+            if (gradient) {
+                c.gradientRoundRect(bx, y, barW, h, 2f, color1, color2);
+            } else {
+                c.roundRect(bx, y, barW, h, 2f, color1);
+            }
         } else {
-            c.roundRect(x, y, w * Math.max(0f, Math.min(1f, value)), h, 2f, color);
+            float fillW = w * Math.max(0f, Math.min(1f, value));
+            if (gradient) {
+                c.gradientRoundRect(x, y, fillW, h, 2f, color1, color2);
+            } else {
+                c.roundRect(x, y, fillW, h, 2f, color1);
+            }
         }
     }
 

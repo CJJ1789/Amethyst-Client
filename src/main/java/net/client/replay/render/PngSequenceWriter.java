@@ -32,6 +32,13 @@ public final class PngSequenceWriter implements VideoWriter {
     private byte[] rawBuffer;
     private int rawWidth = -1;
     private int rawHeight = -1;
+    /** 1.0.3：PNG 帧写入磁盘的同时保留一份原始 RGBA，合成时走 rawvideo。 */
+    private File rawFile;
+    private FileOutputStream rawStream;
+    private byte[] rawFrame;
+    private int frameWidth = -1;
+    private int frameHeight = -1;
+    private boolean writePng;
     private int index;
     private boolean closed;
     private String description;
@@ -54,6 +61,8 @@ public final class PngSequenceWriter implements VideoWriter {
         this.output = output;
         this.ffmpegBinary = ffmpegBinary;
         this.keepFrames = keepFrames;
+        // 有 ffmpeg 且不保留帧时，不再重复写 PNG；只留 raw RGBA 供合成。
+        this.writePng = keepFrames || ffmpegBinary == null || ffmpegBinary.isEmpty();
         if (!directory.isDirectory() && !directory.mkdirs()) {
             throw new IOException("Could not create " + directory);
         }
@@ -63,23 +72,44 @@ public final class PngSequenceWriter implements VideoWriter {
     @Override
     public void writeFrame(ByteBuffer rgba, int width, int height) throws IOException {
         if (width <= 0 || height <= 0) throw new IOException("Invalid frame size " + width + "x" + height);
-        int needed = (width * 4 + 1) * height;
-        if (rawBuffer == null || rawBuffer.length < needed || width != rawWidth || height != rawHeight) {
-            rawBuffer = new byte[needed];
-            rawWidth = width;
-            rawHeight = height;
-        }
-        byte[] raw = rawBuffer;
-        int out = 0;
-        for (int y = height - 1; y >= 0; y--) {
-            raw[out++] = 0; // PNG filter: none
-            int rowStart = y * width * 4;
-            for (int x = 0; x < width * 4; x++) {
-                raw[out++] = rgba.get(rowStart + x);
+        if (frameWidth != width || frameHeight != height) {
+            if (rawStream != null) {
+                throw new IOException("Frame size changed during export");
             }
+            frameWidth = width;
+            frameHeight = height;
         }
-        File file = new File(directory, String.format("frame_%06d.png", index));
-        writePng(file, width, height, raw, needed);
+        int bytes = width * height * 4;
+        if (rawFrame == null || rawFrame.length != bytes) {
+            rawFrame = new byte[bytes];
+        }
+        rgba.rewind();
+        rgba.get(rawFrame);
+        if (rawStream == null) {
+            rawFile = new File(directory, "frames.rgba");
+            rawStream = new FileOutputStream(rawFile);
+        }
+        rawStream.write(rawFrame);
+
+        if (writePng) {
+            int needed = (width * 4 + 1) * height;
+            if (rawBuffer == null || rawBuffer.length < needed || width != rawWidth || height != rawHeight) {
+                rawBuffer = new byte[needed];
+                rawWidth = width;
+                rawHeight = height;
+            }
+            byte[] raw = rawBuffer;
+            int out = 0;
+            for (int y = height - 1; y >= 0; y--) {
+                raw[out++] = 0; // PNG filter: none
+                int rowStart = y * width * 4;
+                for (int x = 0; x < width * 4; x++) {
+                    raw[out++] = rawFrame[rowStart + x];
+                }
+            }
+            File file = new File(directory, String.format("frame_%06d.png", index));
+            writePng(file, width, height, raw, needed);
+        }
         index++;
     }
 
@@ -132,12 +162,32 @@ public final class PngSequenceWriter implements VideoWriter {
     public void close() throws IOException {
         if (closed) return;
         closed = true;
+        closeRawStream();
         if (index <= 0) return;
         if (output == null || ffmpegBinary == null || ffmpegBinary.isEmpty()) {
-            throw new IOException("未找到 ffmpeg：PNG 帧已保留在 " + directory.getAbsolutePath()
-                    + "。安装 ffmpeg 或填写 ffmpegPath 后即可自动合成 MP4。");
+            // 用户在没有 ffmpeg 时选择「改用 PNG 帧」：帧已经写完了，算正常完成，
+            // 不再抛错让进度页显示失败。raw 中间文件没有用了，直接删掉。
+            if (rawFile != null) rawFile.delete();
+            this.description = "PNG frames -> " + directory.getAbsolutePath();
+            return;
         }
-        encodeVideo();
+        try {
+            encodeVideo();
+        } catch (IOException failure) {
+            // raw 中间文件在合成失败后没有保留价值；有 PNG 时保留 PNG 供用户排查。
+            if (rawFile != null) rawFile.delete();
+            throw failure;
+        }
+    }
+
+    private void closeRawStream() {
+        if (rawStream != null) {
+            try {
+                rawStream.close();
+            } catch (Throwable ignored) {
+            }
+            rawStream = null;
+        }
     }
 
     private void encodeVideo() throws IOException {
@@ -147,12 +197,16 @@ public final class PngSequenceWriter implements VideoWriter {
         command.add("-hide_banner");
         command.add("-loglevel");
         command.add("warning");
-        command.add("-framerate");
+        command.add("-f");
+        command.add("rawvideo");
+        command.add("-pix_fmt");
+        command.add("rgba");
+        command.add("-s");
+        command.add(frameWidth + "x" + frameHeight);
+        command.add("-r");
         command.add(String.format(Locale.US, "%.6f", fps));
-        command.add("-start_number");
-        command.add("0");
         command.add("-i");
-        command.add(new File(directory, "frame_%06d.png").getAbsolutePath());
+        command.add(rawFile.getAbsolutePath());
         boolean withAudio = audioFile != null && audioFile.isFile() && audioFile.length() > 44L;
         if (withAudio) {
             if (audioOffsetSeconds > 0.0D) {
@@ -162,6 +216,9 @@ public final class PngSequenceWriter implements VideoWriter {
             command.add("-i");
             command.add(audioFile.getAbsolutePath());
         }
+        // 渲染帧是自下而上的 OpenGL 方向，和 FfmpegWriter 一样用 vflip 翻正。
+        command.add("-vf");
+        command.add("vflip");
         command.add("-c:v");
         command.add("libx264");
         command.add("-preset");
@@ -171,6 +228,10 @@ public final class PngSequenceWriter implements VideoWriter {
         command.add("-pix_fmt");
         command.add("yuv420p");
         if (withAudio) {
+            command.add("-map");
+            command.add("0:v:0");
+            command.add("-map");
+            command.add("1:a:0");
             command.add("-c:a");
             command.add("aac");
             command.add("-b:a");
@@ -207,14 +268,16 @@ public final class PngSequenceWriter implements VideoWriter {
         try {
             int exit = process.waitFor();
             if (exit != 0) {
-                throw new IOException("PNG 合成 MP4 失败（ffmpeg exit " + exit + "）：" + log.toString().trim()
-                        + "；PNG 帧保留在 " + directory.getAbsolutePath());
+                if (writePng && rawFile != null) rawFile.delete();
+                throw new IOException("画面帧合成 MP4 失败（ffmpeg exit " + exit + "）：" + log.toString().trim()
+                        + (writePng ? "；PNG 帧保留在 " + directory.getAbsolutePath() : "；临时帧已清理"));
             }
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
             throw new IOException("等待 ffmpeg 合成时被中断", e);
         }
         this.description = "MP4 (" + (withAudio ? "含麦克风音轨" : "无声") + ") -> " + output.getAbsolutePath();
+        if (rawFile != null && keepFrames) rawFile.delete();
         if (!keepFrames) deleteTree(directory);
     }
 

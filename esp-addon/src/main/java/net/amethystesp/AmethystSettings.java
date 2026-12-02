@@ -6,7 +6,7 @@ import java.lang.reflect.Method;
 import java.util.List;
 
 /**
- * 把「透视」分类接进 Amethyst Client 1.0.2_24 的设置界面。
+ * 把「透视」分类接进 Amethyst Client 1.0.3 的设置界面。
  *
  * <p>这一版客户端把设置拆成了两条通路：
  * <ul>
@@ -17,27 +17,29 @@ import java.util.List;
  *
  * <p>所以本模组不去动客户端的 {@code ROWS} / {@code LABELS}（两者都是定长表，
  * 往里加行会撑爆它自己的 validate 自检和 A→Z 重排），而是：
- * buildGroups 末尾往 {@code groups} 里插一个 id=216 的分类，行 key 从 130 起占用客户端没用过的空档，
- * 文案由 label 的 HEAD 注入提供，开关/颜色由 SettingsValues 的 HEAD 注入接管。
+ * buildGroups 末尾往 {@code groups} 里插一个 id=216 的分类，行 key 使用 300–322 这段客户端
+ * 从未占用的独立编号，文案由 label 的 HEAD 注入提供，开关/颜色由 SettingsValues 的 HEAD 注入接管。
  *
- * <p>客户端已有的 key 最大到 116（{@code LABELS} 的长度），130 起的这一段它完全不认识，
- * 不会和任何现成设置撞车。
+ * <p>1.0.2 时客户端 key 最大到 116；1.0.3 已扩到 177。因此本模组不再使用 130–152，
+ * 避免和「现代热键栏 / HUD 面板样式 / 字体」等新设置互相触发。
  */
 public final class AmethystSettings {
 
     /** 客户端的分组 id 是 200–226，216 目前没有使用（{@code GROUP_NAME_*} 里是空串）。 */
     public static final int GROUP_ID = 216;
 
-    // ---- 开关 key：130–135 ----
-    public static final int KEY_ENTITIES = 130;
-    public static final int KEY_BLOCKS = 131;
-    public static final int KEY_ORES = 132;
-    public static final int KEY_BEDS = 133;
-    public static final int KEY_OBSIDIAN = 134;
-    public static final int KEY_ANTI_INVIS = 135;
+    // ---- 开关 key：300–305 ----
+    // 1.0.3 起客户端自身的设置 key 已经用到 177，原先 130–152 会与
+    // 「现代热键栏 / HUD 面板样式 / 字体」等设置撞车；改到 300 起的独立段。
+    public static final int KEY_ENTITIES = 300;
+    public static final int KEY_BLOCKS = 301;
+    public static final int KEY_ORES = 302;
+    public static final int KEY_BEDS = 303;
+    public static final int KEY_OBSIDIAN = 304;
+    public static final int KEY_ANTI_INVIS = 305;
 
-    /** 颜色行 key：136 起，连续 {@link EspConfig#COLOR_COUNT} 个。 */
-    public static final int FIRST_COLOR_KEY = 136;
+    /** 颜色行 key：306 起，连续 {@link EspConfig#COLOR_COUNT} 个。 */
+    public static final int FIRST_COLOR_KEY = 306;
 
     /** 行类型，和客户端 {@code SettingsSpec.K_TOGGLE / K_COLOR} 一致。 */
     private static final int KIND_TOGGLE = 0;
@@ -84,7 +86,6 @@ public final class AmethystSettings {
     private static Constructor<?> groupCtor;
     private static Constructor<?> unitCtor;
     private static Constructor<?> rowCtor;
-    private static Method groupNameEn;
 
     private static Method langIndexMethod;
 
@@ -200,31 +201,16 @@ public final class AmethystSettings {
             addCard(units, KEY_BEDS, EspConfig.C_BED);
             addCard(units, KEY_OBSIDIAN, EspConfig.C_OBSIDIAN);
             addCard(units, KEY_ANTI_INVIS, EspConfig.C_INVIS);
-            groups.add(insertIndex(groups), group);
+            // 追加到末尾。客户端的分类顺序按 SettingsSpec.ROWS 的声明顺序来（实测并不是按英文名 A→Z：
+            // Old Animations / HURT FEEDBACK / ... / PAGE BACKGROUND），拿 nameEn() 做 A→Z 插入只会猜错位置，
+            // 所以老老实实放最后，位置固定且可预期。
+            groups.add(group);
         } catch (Throwable t) {
             if (!failedLogged) {
                 failedLogged = true;
                 AmethystEspAddon.LOGGER.error("[AmethystESP] failed to attach ESP group to client settings", t);
             }
         }
-    }
-
-    /**
-     * 客户端把分类按英文名 A→Z 排好了，我们插在「ESP」该在的位置，
-     * 而不是无脑丢到列表末尾，免得界面里凭空多出一张乱序的卡片。
-     */
-    private static int insertIndex(List<Object> groups) {
-        for (int i = 0; i < groups.size(); i++) {
-            try {
-                Object name = groupNameEn.invoke(groups.get(i));
-                if (name instanceof String && ((String) name).compareToIgnoreCase("ESP") > 0) {
-                    return i;
-                }
-            } catch (Throwable ignored) {
-                // 读不到名字就当它排在后面
-            }
-        }
-        return groups.size();
     }
 
     private static void addCard(List<Object> units, int toggleKey, int... colorIndexes) throws Exception {
@@ -286,9 +272,6 @@ public final class AmethystSettings {
             groupUnitsField = accessible(group.getDeclaredField("units"));
             groupIdField = accessible(group.getDeclaredField("id"));
             unitRowsField = accessible(unit.getDeclaredField("rows"));
-
-            groupNameEn = group.getDeclaredMethod("nameEn");
-            groupNameEn.setAccessible(true);
 
             groupCtor = accessible(group.getDeclaredConstructor(int.class));
             unitCtor = accessible(unit.getDeclaredConstructor(row));

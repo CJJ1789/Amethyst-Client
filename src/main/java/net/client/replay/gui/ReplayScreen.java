@@ -15,6 +15,7 @@ import net.client.replay.util.ReplayPaths;
 import net.client.ui.ClientScroll;
 import net.client.ui.ClientTheme;
 import net.client.ui.ClientUi;
+import net.client.ui.UiScale;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gui.screen.Screen;
 import org.lwjgl.input.Keyboard;
@@ -31,7 +32,13 @@ import java.util.Locale;
  * 小屏自动收窄列宽，列表和设置各自有滚动条，不再依赖原版 ButtonWidget/TextFieldWidget。</p>
  */
 public class ReplayScreen extends Screen {
-    private static final float ROW_H = 36f;
+    private static final float ROW_H = 40f;
+    /** 输入框统一 36 高：22px 的盒子在 MD3 下太扁，也和设置页的控件不成一套。 */
+    private static final float FIELD_H = 36f;
+    /** 底部三个动作按钮 34 高，跟设置页的 action 胶囊一致。 */
+    private static final float ACTION_H = 34f;
+    private static final float SWITCH_ROW_H = 44f;
+    private static final float HEAD_ICON_BUTTON = 34f;
 
     private final Md3Canvas canvas = new Md3Canvas();
     private final ClientScroll listScroll = new ClientScroll();
@@ -41,6 +48,7 @@ public class ReplayScreen extends Screen {
     private int selected = -1;
     private String message = "";
     private long messageUntil;
+    private long messageStart;
     private File pendingDelete;
     private long pendingDeleteUntil;
     private long lastRowClickAt;
@@ -136,11 +144,11 @@ public class ReplayScreen extends Screen {
         this.panelH = Math.min(640f, this.height - margin * 2f);
         this.panelX = (this.width - this.panelW) / 2f;
         this.panelY = (this.height - this.panelH) / 2f;
-        this.headerH = 34f;
+        this.headerH = 44f;
 
         float inner = 8f;
         float contentY = this.panelY + this.headerH;
-        float contentH = this.panelH - this.headerH - 26f;
+        float contentH = this.panelH - this.headerH - 30f;
         float gap = 8f;
         boolean two = this.panelW >= 430f;
         if (two) {
@@ -165,30 +173,30 @@ public class ReplayScreen extends Screen {
             this.sideY = this.listY + this.listH + gap;
             this.sideH = Math.max(60f, contentH - this.listH - gap);
         }
-        this.actionW = (this.listW - 16f) / 3f - 4f;
-        this.actionY = this.listY + this.listH - 28f;
-        this.btnPlayX = this.listX + 8f;
+        this.actionW = (this.listW - 20f) / 3f - 6f;
+        this.actionY = this.listY + this.listH - ACTION_H - 10f;
+        this.btnPlayX = this.listX + 10f;
         this.btnRenderX = this.btnPlayX + this.actionW + 6f;
         this.btnDeleteX = this.btnRenderX + this.actionW + 6f;
-        this.rowsY = this.listY + 24f;
-        this.rowsH = Math.max(20f, this.actionY - 6f - this.rowsY);
+        this.rowsY = this.listY + 30f;
+        this.rowsH = Math.max(20f, this.actionY - 8f - this.rowsY);
         this.listScroll.measure(this.replays.length * ROW_H, this.rowsH);
 
         // 右侧设置列：行高按屏幕高度收紧，内容和滚动条都由 sideScroll 管理。
-        float row = Math.min(30f, Math.max(24f, this.sideH / 11f));
-        this.rowSampleY = this.sideY + 20f;
+        float row = Math.min(44f, Math.max(38f, this.sideH / 10f));
+        this.rowSampleY = this.sideY + 34f;
         this.rowFpsY = this.rowSampleY + row;
         this.rowWidthY = this.rowFpsY + row;
         this.rowHeightY = this.rowWidthY + row;
-        this.rowEncoderY = this.rowHeightY + row + 2f;
+        this.rowEncoderY = this.rowHeightY + row + 6f;
         this.rowAudioY = this.rowEncoderY + row;
         this.rowAutoY = this.rowAudioY + row;
-        this.sideContentH = this.rowAutoY + row + 28f - this.sideY;
+        this.sideContentH = this.rowAutoY + SWITCH_ROW_H + 12f - this.sideY;
         this.sideScroll.measure(this.sideContentH, this.sideH - 6f);
 
-        float fieldW = Math.min(86f, Math.max(48f, this.sideW * 0.40f));
+        float fieldW = Math.min(104f, Math.max(64f, this.sideW * 0.40f));
         for (int i = 0; i < this.fields.length; i++) {
-            this.fields[i].setBounds(0f, 0f, fieldW, 22f);
+            this.fields[i].setBounds(0f, 0f, fieldW, FIELD_H);
         }
         this.lastNanos = 0L;
         this.openFrames = 0;
@@ -204,6 +212,8 @@ public class ReplayScreen extends Screen {
 
     @Override
     public void render(int mx, int my, float tickDelta) {
+       mx = UiScale.mouseX(mx, this.width);
+       my = UiScale.mouseY(my, this.height);
         this.mouseX = mx;
         this.mouseY = my;
         long now = System.nanoTime();
@@ -212,6 +222,7 @@ public class ReplayScreen extends Screen {
         this.openFrames++;
         this.listScroll.update(this.dt);
         this.sideScroll.update(this.dt);
+        ReplayUi.pointer(mx, my, this.mouseDown);
 
         Md3Theme t = ClientTheme.get();
         this.canvas.begin(this.width, this.height);
@@ -221,34 +232,31 @@ public class ReplayScreen extends Screen {
         this.drawList(t);
         this.drawSide(t);
         this.drawFooter(t);
+        this.drawSnacking(t);
         this.canvas.end();
     }
 
     private void drawPanel(Md3Theme t) {
-        this.canvas.shadow(this.panelX, this.panelY, this.panelW, this.panelH, 20f, 2);
-        this.canvas.roundRect(this.panelX, this.panelY, this.panelW, this.panelH, 20f,
-                t.colors.surfaceContainerLow);
-        this.canvas.strokeRoundRect(this.panelX, this.panelY, this.panelW, this.panelH, 20f, 1f,
-                Md3Colors.alpha(t.colors.outlineVariant, 0.4f));
+        ReplayUi.panel(this.canvas, t, this.panelX, this.panelY, this.panelW, this.panelH);
     }
 
     private void drawHeader(Md3Theme t) {
-        float iconX = this.panelX + 10f;
-        float iconY = this.panelY + 8f;
-        this.canvas.roundRect(iconX, iconY, 20f, 20f, 7f, t.colors.primaryContainer);
-        this.canvas.icon("animation", iconX + 3f, iconY + 3f, 14f, t.colors.onPrimaryContainer);
-        Md3Text.leftMiddle(this.canvas, "回放与录制", iconX + 28f, this.panelY + this.headerH / 2f,
-                Md3Type.TITLE_SMALL, t.colors.onSurface);
+        float iconX = this.panelX + 14f;
+        float iconY = this.panelY + (this.headerH - 28f) / 2f;
+        this.canvas.roundRect(iconX, iconY, 28f, 28f, 9f, t.colors.primaryContainer);
+        this.canvas.icon("animation", iconX + 5f, iconY + 5f, 18f, t.colors.onPrimaryContainer);
+        Md3Text.leftMiddle(this.canvas, "回放与录制", iconX + 38f, this.panelY + this.headerH / 2f,
+                Md3Type.TITLE_MEDIUM, t.colors.onSurface);
 
         String sub = this.replays.length + " 个回放 · " + ReplayPaths.formatSize(totalBytes());
-        float subX = iconX + 28f + this.canvas.textWidth("回放与录制", Md3Type.TITLE_SMALL) + 10f;
+        float subX = iconX + 38f + this.canvas.textWidth("回放与录制", Md3Type.TITLE_MEDIUM) + 10f;
         if (subX + 60f < this.panelX + this.panelW - 80f) {
             Md3Text.leftMiddle(this.canvas, ReplayUi.fit(this.canvas, sub, Md3Type.BODY_SMALL,
                     this.panelX + this.panelW - 70f - subX), subX,
                     this.panelY + this.headerH / 2f, Md3Type.BODY_SMALL, t.colors.onSurfaceVariant);
         }
 
-        float closeS = 26f;
+        float closeS = HEAD_ICON_BUTTON;
         float cx = this.panelX + this.panelW - 10f - closeS;
         float cy = this.panelY + (this.headerH - closeS) / 2f;
         ReplayUi.button(this.canvas, t, cx, cy, closeS, closeS, "", "close",
@@ -268,10 +276,10 @@ public class ReplayScreen extends Screen {
 
     private void drawList(Md3Theme t) {
         ReplayUi.card(this.canvas, t, this.listX, this.listY, this.listW, this.listH);
-        Md3Text.leftMiddle(this.canvas, "回放文件", this.listX + 10f, this.listY + 12f,
-                Md3Type.TITLE_SMALL, t.colors.onSurface);
-        Md3Text.rightMiddle(this.canvas, "双击行可直接剪辑", this.listX + this.listW - 26f,
-                this.listY + 12f, Md3Type.BODY_SMALL, t.colors.onSurfaceVariant);
+        Md3Text.leftMiddle(this.canvas, "回放文件", this.listX + 14f, this.listY + 16f,
+                Md3Type.TITLE_SMALL, t.colors.onSurfaceVariant);
+        Md3Text.rightMiddle(this.canvas, "双击行可直接剪辑", this.listX + this.listW - 14f,
+                this.listY + 16f, Md3Type.LABEL_SMALL, t.colors.onSurfaceVariant);
 
         float startY = this.rowsY;
         float endY = this.rowsY + this.rowsH;
@@ -288,23 +296,30 @@ public class ReplayScreen extends Screen {
                 File file = this.replays[i];
                 boolean sel = i == this.selected;
                 boolean hover = ReplayUi.hit(this.mouseX, this.mouseY,
-                        this.listX + 4f, y + 1f, this.listW - 16f, ROW_H - 2f);
+                        this.listX + 6f, y + 1f, this.listW - 18f, ROW_H - 2f);
                 if (sel) {
-                    this.canvas.roundRect(this.listX + 4f, y + 1f, this.listW - 16f, ROW_H - 2f, 8f,
+                    this.canvas.roundRect(this.listX + 6f, y + 1f, this.listW - 18f, ROW_H - 2f, 10f,
                             t.colors.primaryContainer);
                 } else if (hover) {
-                    this.canvas.roundRect(this.listX + 4f, y + 1f, this.listW - 16f, ROW_H - 2f, 8f,
-                            t.colors.surfaceContainerHighest);
+                    this.canvas.roundRect(this.listX + 6f, y + 1f, this.listW - 18f, ROW_H - 2f, 10f,
+                            Md3Colors.alpha(t.colors.onSurface, 0.06f));
                 }
                 int titleColor = sel ? t.colors.onPrimaryContainer : t.colors.onSurface;
                 int metaColor = sel ? t.colors.onPrimaryContainer : t.colors.onSurfaceVariant;
                 String name = file.getName().substring(0, Math.max(0, file.getName().length() - 4));
-                Md3Text.leftMiddle(this.canvas, ReplayUi.fit(this.canvas, name, Md3Type.BODY_MEDIUM,
-                        this.listW - 52f), this.listX + 10f, y + 11f, Md3Type.BODY_MEDIUM, titleColor);
+                float box = ROW_H - 12f;
+                this.canvas.roundRect(this.listX + 14f, y + 6f, box, box, 8f,
+                        sel ? Md3Colors.alpha(t.colors.onPrimaryContainer, 0.12f)
+                                : t.colors.primaryContainer);
+                this.canvas.icon("animation", this.listX + 17f, y + 9f, box - 6f,
+                        sel ? t.colors.onPrimaryContainer : t.colors.onPrimaryContainer);
+                float tx = this.listX + 14f + box + 10f;
+                Md3Text.leftMiddle(this.canvas, ReplayUi.fit(this.canvas, name, Md3Type.TITLE_SMALL,
+                        this.listX + this.listW - 18f - tx), tx, y + 13f, Md3Type.TITLE_SMALL, titleColor);
                 Md3Text.leftMiddle(this.canvas,
                         ReplayPaths.formatTime(file.lastModified()) + " · " + ReplayPaths.formatSize(file.length()),
-                        this.listX + 10f, y + 25f, Md3Type.BODY_SMALL,
-                        Md3Colors.alpha(metaColor, 0.8f));
+                        tx, y + 29f, Md3Type.LABEL_SMALL,
+                        Md3Colors.alpha(metaColor, 0.82f));
                 y += ROW_H;
             }
         }
@@ -312,21 +327,21 @@ public class ReplayScreen extends Screen {
         this.listScroll.renderBar(this.canvas, t, this.listX + this.listW - 9f, startY, 4f);
 
         String playLabel = "播放 / 剪辑";
-        ReplayUi.button(this.canvas, t, this.btnPlayX, this.actionY, this.actionW, 22f,
+        ReplayUi.button(this.canvas, t, this.btnPlayX, this.actionY, this.actionW, ACTION_H,
                 playLabel, "play_arrow", ReplayUi.Style.FILLED, this.selected >= 0,
-                ReplayUi.hit(this.mouseX, this.mouseY, this.btnPlayX, this.actionY, this.actionW, 22f),
+                ReplayUi.hit(this.mouseX, this.mouseY, this.btnPlayX, this.actionY, this.actionW, ACTION_H),
                 this.mouseDown);
         boolean renderBusy = ReplayClient.getRenderManager() != null
                 && ReplayClient.getRenderManager().isActive();
-        ReplayUi.button(this.canvas, t, this.btnRenderX, this.actionY, this.actionW, 22f,
+        ReplayUi.button(this.canvas, t, this.btnRenderX, this.actionY, this.actionW, ACTION_H,
                 "渲染", "download", ReplayUi.Style.TONAL, this.selected >= 0 && !renderBusy,
-                ReplayUi.hit(this.mouseX, this.mouseY, this.btnRenderX, this.actionY, this.actionW, 22f),
+                ReplayUi.hit(this.mouseX, this.mouseY, this.btnRenderX, this.actionY, this.actionW, ACTION_H),
                 this.mouseDown);
         boolean armed = this.pendingDelete != null && System.currentTimeMillis() < this.pendingDeleteUntil
                 && this.selected >= 0 && this.replays[this.selected].equals(this.pendingDelete);
-        ReplayUi.button(this.canvas, t, this.btnDeleteX, this.actionY, this.actionW, 22f,
+        ReplayUi.button(this.canvas, t, this.btnDeleteX, this.actionY, this.actionW, ACTION_H,
                 armed ? "确认删除" : "删除", "delete", ReplayUi.Style.DANGER, this.selected >= 0,
-                ReplayUi.hit(this.mouseX, this.mouseY, this.btnDeleteX, this.actionY, this.actionW, 22f),
+                ReplayUi.hit(this.mouseX, this.mouseY, this.btnDeleteX, this.actionY, this.actionW, ACTION_H),
                 this.mouseDown);
     }
 
@@ -337,39 +352,40 @@ public class ReplayScreen extends Screen {
         float x = this.sideX + 10f;
         float w = this.sideW - 24f;
 
-        Md3Text.leftMiddle(this.canvas, "录制与导出", x, this.sideY + 12f + off,
-                Md3Type.TITLE_SMALL, t.colors.onSurface);
+        Md3Text.leftMiddle(this.canvas, "录制与导出", x, this.sideY + 16f + off,
+                Md3Type.TITLE_SMALL, t.colors.onSurfaceVariant);
 
         float[] ys = rowYs();
         String[] labels = {"采样率 Hz", "帧率", "宽度", "高度"};
         for (int i = 0; i < 4; i++) {
             float y = ys[i] + off;
-            Md3Text.leftMiddle(this.canvas, labels[i], x, y + 11f, Md3Type.BODY_SMALL,
-                    t.colors.onSurfaceVariant);
-            float fw = Math.min(86f, Math.max(48f, this.sideW * 0.40f));
+            Md3Text.leftMiddle(this.canvas, labels[i], x, y + FIELD_H / 2f, Md3Type.BODY_MEDIUM,
+                    t.colors.onSurface);
+            float fw = Math.min(104f, Math.max(64f, this.sideW * 0.40f));
             Md3TextField field = this.fields[i];
+            field.surface = ReplayUi.controlSurface(t);
             field.x = x + w - fw;
             field.y = y;
             field.w = fw;
-            field.h = 22f;
+            field.h = FIELD_H;
             field.focused = this.focusField == i;
             field.render(this.canvas, t, this.mouseX, this.mouseY, false, this.dt);
         }
 
         float encY = this.rowEncoderY + off;
-        Md3Text.leftMiddle(this.canvas, "编码器", x, encY + 11f, Md3Type.BODY_SMALL,
-                t.colors.onSurfaceVariant);
+        Md3Text.leftMiddle(this.canvas, "编码器", x, encY + FIELD_H / 2f, Md3Type.BODY_MEDIUM,
+                t.colors.onSurface);
         String enc = ReplayClient.getConfig() == null ? "ffmpeg" : ReplayClient.getConfig().encoder;
-        float chipW = Math.min(92f, Math.max(64f, this.sideW * 0.42f));
-        ReplayUi.button(this.canvas, t, x + w - chipW, encY, chipW, 22f, enc.toUpperCase(Locale.ROOT),
+        float chipW = Math.min(110f, Math.max(76f, this.sideW * 0.46f));
+        ReplayUi.button(this.canvas, t, x + w - chipW, encY, chipW, FIELD_H, enc.toUpperCase(Locale.ROOT),
                 "animation", ReplayUi.Style.OUTLINED, true,
-                ReplayUi.hit(this.mouseX, this.mouseY, x + w - chipW, encY, chipW, 22f), this.mouseDown);
+                ReplayUi.hit(this.mouseX, this.mouseY, x + w - chipW, encY, chipW, FIELD_H), this.mouseDown);
 
         float audioY = this.rowAudioY + off;
-        ReplayUi.switchRow(this.canvas, t, x, audioY, w, 24f, "录制游戏内声音",
+        ReplayUi.switchRow(this.canvas, t, x, audioY, w, SWITCH_ROW_H, "录制游戏内声音",
                 ReplayClient.getConfig() != null && ReplayClient.getConfig().recordGameAudio, true);
         float autoY = this.rowAutoY + off;
-        ReplayUi.switchRow(this.canvas, t, x, autoY, w, 24f, "进世界自动录制",
+        ReplayUi.switchRow(this.canvas, t, x, autoY, w, SWITCH_ROW_H, "进世界自动录制",
                 ReplayClient.getConfig() != null && ReplayClient.getConfig().autoRecord, true);
 
         this.canvas.popClip();
@@ -377,11 +393,11 @@ public class ReplayScreen extends Screen {
     }
 
     private void drawFooter(Md3Theme t) {
-        float y = this.panelY + this.panelH - 20f;
+        float y = this.panelY + this.panelH - 16f;
         String status = this.statusText();
         Md3Text.leftMiddle(this.canvas, ReplayUi.fit(this.canvas, status, Md3Type.BODY_SMALL,
-                this.panelW - 24f), this.panelX + 12f, y, Md3Type.BODY_SMALL,
-                this.message.isEmpty() ? t.colors.onSurfaceVariant : t.colors.primary);
+                this.panelW - 24f), this.panelX + 14f, y, Md3Type.BODY_SMALL,
+                t.colors.onSurfaceVariant);
 
         RenderJob job = ReplayClient.getRenderManager() == null ? null : ReplayClient.getRenderManager().getJob();
         if (job != null) {
@@ -416,7 +432,30 @@ public class ReplayScreen extends Screen {
 
     private void say(String text) {
         this.message = text;
-        this.messageUntil = System.currentTimeMillis() + 2500L;
+        this.messageStart = System.currentTimeMillis();
+        this.messageUntil = this.messageStart + 2500L;
+    }
+    /** 瞬时反馈走 M3 snackbar（设置页也是这套），不再是页脚一行会跳动的文字。 */
+    private void drawSnacking(Md3Theme t) {
+        long now = System.currentTimeMillis();
+        if (this.message.isEmpty() || now >= this.messageUntil) {
+            return;
+        }
+        float appear = Math.min(1f, (now - this.messageStart) / 140f);
+        float fade = Math.min(1f, (this.messageUntil - now) / 180f);
+        float a = Math.max(0f, Math.min(appear, fade));
+        String text = ReplayUi.fit(this.canvas, this.message, Md3Type.BODY_MEDIUM,
+                this.panelW - 96f);
+        float w = this.canvas.textWidth(text, Md3Type.BODY_MEDIUM) + 40f;
+        float h = 40f;
+        // 右下角浮起：左列底部是三个动作按钮，居中会压到它们；右列底部本来就是空的。
+        float x = this.panelX + this.panelW - 14f - w;
+        float y = this.panelY + this.panelH - 30f - h + (1f - a) * 8f;
+        this.canvas.shadow(x, y, w, h, 4f, 3);
+        this.canvas.roundRect(x, y, w, h, 8f,
+                Md3Colors.alpha(t.colors.inverseSurface, 0.94f * a));
+        Md3Text.centered(this.canvas, text, x + w / 2f, y + h / 2f, Md3Type.BODY_MEDIUM,
+                Md3Colors.alpha(t.colors.inverseOnSurface, a));
     }
 
     @Override
@@ -435,6 +474,8 @@ public class ReplayScreen extends Screen {
 
     @Override
     protected void mouseClicked(int mx, int my, int button) {
+       mx = UiScale.mouseX(mx, this.width);
+       my = UiScale.mouseY(my, this.height);
         if (this.openFrames < 3 || button != 0) {
             this.mouseX = mx;
             this.mouseY = my;
@@ -444,7 +485,7 @@ public class ReplayScreen extends Screen {
         this.mouseY = my;
         this.mouseDown = true;
 
-        float closeS = 26f;
+        float closeS = HEAD_ICON_BUTTON;
         float cx = this.panelX + this.panelW - 10f - closeS;
         float cy = this.panelY + (this.headerH - closeS) / 2f;
         if (ReplayUi.hit(mx, my, cx, cy, closeS, closeS)) {
@@ -470,7 +511,7 @@ public class ReplayScreen extends Screen {
         }
 
         // 回放行
-        if (ReplayUi.hit(mx, my, this.listX + 4f, this.rowsY, this.listW - 14f, this.rowsH)) {
+        if (ReplayUi.hit(mx, my, this.listX + 6f, this.rowsY, this.listW - 18f, this.rowsH)) {
             int index = (int) Math.floor((my - this.rowsY + this.listScroll.value) / ROW_H);
             if (index < 0 || index >= this.replays.length) index = -1;
             if (index >= 0) {
@@ -489,15 +530,15 @@ public class ReplayScreen extends Screen {
             return;
         }
 
-        if (ReplayUi.hit(mx, my, this.btnPlayX, this.actionY, this.actionW, 22f)) {
+        if (ReplayUi.hit(mx, my, this.btnPlayX, this.actionY, this.actionW, ACTION_H)) {
             this.playSelected();
             return;
         }
-        if (ReplayUi.hit(mx, my, this.btnRenderX, this.actionY, this.actionW, 22f)) {
+        if (ReplayUi.hit(mx, my, this.btnRenderX, this.actionY, this.actionW, ACTION_H)) {
             this.renderSelected();
             return;
         }
-        if (ReplayUi.hit(mx, my, this.btnDeleteX, this.actionY, this.actionW, 22f)) {
+        if (ReplayUi.hit(mx, my, this.btnDeleteX, this.actionY, this.actionW, ACTION_H)) {
             this.deleteSelected();
             return;
         }
@@ -508,16 +549,16 @@ public class ReplayScreen extends Screen {
         float w = this.sideW - 24f;
         float[] ys = rowYs();
         for (int i = 0; i < 4; i++) {
-            float fw = Math.min(86f, Math.max(48f, this.sideW * 0.40f));
-            if (ReplayUi.hit(mx, my, x + w - fw, ys[i] + off, fw, 22f)) {
+            float fw = Math.min(104f, Math.max(64f, this.sideW * 0.40f));
+            if (ReplayUi.hit(mx, my, x + w - fw, ys[i] + off, fw, FIELD_H)) {
                 this.setFocus(i);
                 return;
             }
         }
         this.setFocus(-1);
 
-        float chipW = Math.min(92f, Math.max(64f, this.sideW * 0.42f));
-        if (ReplayUi.hit(mx, my, x + w - chipW, this.rowEncoderY + off, chipW, 22f)) {
+        float chipW = Math.min(110f, Math.max(76f, this.sideW * 0.46f));
+        if (ReplayUi.hit(mx, my, x + w - chipW, this.rowEncoderY + off, chipW, FIELD_H)) {
             ReplayConfig config = ReplayClient.getConfig();
             config.encoder = ReplayConfig.nextEncoder(config.encoder);
             config.save();
@@ -525,7 +566,7 @@ public class ReplayScreen extends Screen {
             ClientUi.click();
             return;
         }
-        if (ReplayUi.hit(mx, my, x, this.rowAudioY + off, w, 24f)) {
+        if (ReplayUi.hit(mx, my, x, this.rowAudioY + off, w, SWITCH_ROW_H)) {
             ReplayConfig config = ReplayClient.getConfig();
             config.recordGameAudio = !config.recordGameAudio;
             config.save();
@@ -533,7 +574,7 @@ public class ReplayScreen extends Screen {
             ClientUi.click();
             return;
         }
-        if (ReplayUi.hit(mx, my, x, this.rowAutoY + off, w, 24f)) {
+        if (ReplayUi.hit(mx, my, x, this.rowAutoY + off, w, SWITCH_ROW_H)) {
             ReplayConfig config = ReplayClient.getConfig();
             config.autoRecord = !config.autoRecord;
             config.save();
@@ -556,6 +597,8 @@ public class ReplayScreen extends Screen {
 
     @Override
     protected void mouseReleased(int mx, int my, int button) {
+       mx = UiScale.mouseX(mx, this.width);
+       my = UiScale.mouseY(my, this.height);
         this.mouseDown = false;
         this.listBarDrag = false;
         this.sideBarDrag = false;
@@ -566,6 +609,8 @@ public class ReplayScreen extends Screen {
 
     @Override
     protected void mouseDragged(int mx, int my, int button, long clickedAt) {
+       mx = UiScale.mouseX(mx, this.width);
+       my = UiScale.mouseY(my, this.height);
         if (this.listBarDrag) {
             this.listScroll.drag(my, this.rowsY);
             return;
@@ -670,7 +715,7 @@ public class ReplayScreen extends Screen {
             final File target = file;
             MinecraftClient mc = MinecraftClient.getInstance();
             if (mc != null) {
-                mc.setScreen(new ReplayFfmpegMissingScreen(new Runnable() {
+                mc.setScreen(new ReplayFfmpegMissingScreen(ReplayScreen.this, new Runnable() {
                     @Override
                     public void run() {
                         RenderManager m = ReplayClient.getRenderManager();
@@ -721,6 +766,8 @@ public class ReplayScreen extends Screen {
         boolean ok = file.delete();
         File camera = ReplayPaths.cameraFileFor(file);
         if (ok && camera != null && camera.isFile()) camera.delete();
+        // 删除 .lcr 时把对应的解压缓存一起删掉，否则 .cache 会随着看过的回放无限增长。
+        if (ok) ReplayPaths.deleteCacheFor(file);
         this.pendingDelete = null;
         this.pendingDeleteUntil = 0L;
         this.refresh();

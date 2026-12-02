@@ -4,15 +4,13 @@ buildscript {
         mavenCentral()
     }
     dependencies {
-        classpath "net.fabricmc:fabric-loom:1.8.13"
+        classpath "net.fabricmc:fabric-loom:1.16.1"
     }
 }
 
 apply plugin: "fabric-loom"
 apply plugin: "java"
 
-// 编译期用的 X 端“空壳”：只为了让 mixin 注解处理器能在 classpath 上解析
-// net.client.ClientScreen 及其方法签名，不会打进最终 jar，也不参与运行。
 sourceSets {
     xstub {
         java.srcDir "src/xstub/java"
@@ -34,6 +32,7 @@ repositories {
 
 loom {
     mixin {
+        useLegacyMixinAp = true
         defaultRefmapName = "amethystesp.refmap.json"
     }
 }
@@ -45,18 +44,22 @@ dependencies {
     compileOnly sourceSets.xstub.output
 }
 
+def modSemver = project.version.toString().replace('_', '+')
+
 processResources {
-    inputs.property "version", project.version
+    inputs.property "version", modSemver
     filesMatching("fabric.mod.json") {
-        expand "version": project.version
+        expand "version": modSemver
     }
+}
+
+tasks.named('remapJar') {
+    archiveFileName = "${project.archives_base_name}-${project.version}.jar"
 }
 
 tasks.withType(JavaCompile).configureEach {
     options.encoding = "UTF-8"
-    // Amethyst Client 要求 Java 21+，这里也跟着出 Java 21 字节码
     options.release = 21
-    // 去掉行号表、局部变量表、SourceFile 等调试信息，压 class 体积
     options.debug = false
     options.compilerArgs += ["-g:none"]
 }
@@ -68,7 +71,6 @@ java {
     }
 }
 
-// Amethyst Client 1.1.0 起要求 Java 21+，客户端和模组同一个运行时
 tasks.named("runClient") {
     javaLauncher = javaToolchains.launcherFor {
         languageVersion = JavaLanguageVersion.of(21)

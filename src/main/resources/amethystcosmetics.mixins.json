@@ -1,0 +1,17 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "package": "net.amethystcos.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "client": [
+    "ClientTickMixin",
+    "ClientScreenMixin",
+    "SettingsValuesMixin",
+    "PlayerEntityModelMixin",
+    "AbstractClientPlayerEntityMixin",
+    "AfterimageRendererMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}
