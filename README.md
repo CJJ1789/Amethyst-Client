@@ -26,7 +26,7 @@ Amethyst Client 是面向 Minecraft 1.8.9（Legacy Fabric）的客户端增强�
 
 ### 本项目许可
 - 本项目整体以 **GPL-3.0-only** 发布（见 `LICENSE`）。
-- 逐项来源与许可全文另见仓库根目录 `SOURCE_NOTICES.md` 及 `src/main/resources/NOTICE.txt`、`THIRD_PARTY.md`、`licenses/`。
+- 逐项来源与许可全文另见仓库根目录 `SOURCE_NOTICES.md`，以及 `src/main/resources/NOTICE.txt`、`src/main/resources/THIRD_PARTY.md`、`src/main/resources/licenses/`。
 - 标注 **LGPL-3.0** 的上游组件仍可从其上游以 LGPL-3.0 获取；LGPL-3.0 允许把基于它的作品整体以 GPL-3.0 分发，因此本项目按 GPL-3.0 统一分发。
 
 ### 第三方组件
