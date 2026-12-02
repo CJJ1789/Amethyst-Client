@@ -764,7 +764,7 @@ public final class ClientConfig {
    }
 
    public static void validate() {
-      uiScale = clamp(uiScale, 1.0F, 2.0F);
+      uiScale = clamp(uiScale, 0.1F, 2.0F);
       afterimageLife = clamp(afterimageLife, 200, 4000);
       jumpCircleColor = 0xFF000000 | (jumpCircleColor & 0x00FFFFFF);
       afterimageStrength = clamp(afterimageStrength, 0.2F, 2.0F);

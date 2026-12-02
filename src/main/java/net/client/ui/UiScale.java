@@ -39,11 +39,11 @@ public final class UiScale {
         if (!isScalable(client.currentScreen)) {
             return 1.0F;
         }
+        // 1.0 是这些整页界面的「原生」尺寸，可整体放大也可整体缩小：
+        // 缩小后整页围绕屏幕中心收缩，四周露出世界画面由 ClientUi.fillFull 补齐底色，
+        // 鼠标坐标由 mouseX/mouseY 按同一倍率反算，点击位置与画面始终一致。
         float scale = ClientConfig.uiScale;
-        // 1.0 是这些整页界面的「原生」尺寸。小于 1 的缩放会把回放列表 / 剪辑台 /
-        // 客户端设置这类应当独占整屏的页面整体缩在屏幕中间，字和按钮都变小；
-        // 这里把下限抬到 1.0——设置里的「界面尺寸」只再放大，不缩小这些整页。
-        if (scale < 1.0F) scale = 1.0F;
+        if (scale < 0.1F) scale = 0.1F;
         if (scale > 2.0F) scale = 2.0F;
         return scale;
     }

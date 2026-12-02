@@ -224,7 +224,7 @@ public final class SettingsValues {
          case SettingsSpec.BLUR_AMOUNT: return 0.0f;
          case SettingsSpec.SCREEN_DIM: return 0f;
          case SettingsSpec.PANEL_OPACITY: return 0f;
-         case SettingsSpec.UI_SCALE: return 1.0f;
+         case SettingsSpec.UI_SCALE: return 0.1f;
          case SettingsSpec.FADE_TIME: return 0f;
          case SettingsSpec.AF_LIFE: return 200f;
          case SettingsSpec.AF_STR: return 0.2f;
@@ -348,7 +348,7 @@ public final class SettingsValues {
          // 1.0.2_1：0% 就是关闭（不再强制最低 1%）。
          case SettingsSpec.SCREEN_DIM: com.amethyst.blur.Blur.setRadiusValue(Math.round(clampF(v, 0f, 1f) * 100f)); break;
          case SettingsSpec.PANEL_OPACITY: ClientConfig.panelOpacity = Math.round(clampF(v, 0f, 100f)); break;
-         case SettingsSpec.UI_SCALE: ClientConfig.uiScale = clampF(v, 1.0f, 2.0f); break;
+         case SettingsSpec.UI_SCALE: ClientConfig.uiScale = clampF(v, 0.1f, 2.0f); break;
          case SettingsSpec.FADE_TIME: com.amethyst.blur.Blur.setFadeTimeValue((int) clampF(v, 0f, 800f)); break;
          case SettingsSpec.AF_LIFE: ClientConfig.afterimageLife = (int) clampF(v, 200f, 4000f); break;
          case SettingsSpec.AF_STR: ClientConfig.afterimageStrength = clampF(v, 0.2f, 2f); break;

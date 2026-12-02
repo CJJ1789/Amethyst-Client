@@ -137,7 +137,7 @@ public final class SettingsSpec {
    public static final int HOTBAR_THEME = 173;
    /** 1.0.3_30：客户端设置页暂停单人游戏。 */
    public static final int PAUSE_GAME = 177;
-   /** 1.0.3：客户端 MD3 界面的整体尺寸（1.0x–2.0x，1.0x 为原始大小；小于 1 会被 UiScale 抬回 1.0，故不提供）。 */
+   /** 1.0.3：客户端 MD3 界面的整体尺寸（0.1x–2.0x，1.0x 为原始大小，小于 1 即整体缩小）。 */
    public static final int UI_SCALE = 178;
    public static final int HL_ANIM = 154;
    public static final int BREAD_SPACING = 155;
