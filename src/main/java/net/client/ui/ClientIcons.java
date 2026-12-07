@@ -46,9 +46,17 @@ public final class ClientIcons {
       put(232, "dashboard");      // 现代热键栏
       put(234, "vpn_key");        // 客户端伪装
       put(235, "grid_view");      // 物品栏设置
-      put(236, "palette");        // HUD 主题
+      put(236, "dashboard");      // HUD 面板（位置 / 大小编辑 + 药水面板）
       put(237, "shield");         // 战斗
       put(238, "text_fields");    // 字体
+      // 1.0.7_1：图标只能从打包的 material_icons.json 里挑（109 个），
+      // 之前写的 local_fire_department / explore 不在表里，分组卡片上是空的。
+      put(240, "touch_app");      // 连击计数器
+      put(241, "mouse");          // CPS
+      put(242, "360");            // 指南针
+      put(243, "keyboard");       // 按键显示
+      put(244, "shield");         // 护甲与手持物品
+      put(245, "speed");          // FPS
    }
 
    private ClientIcons() {

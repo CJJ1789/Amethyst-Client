@@ -18,6 +18,11 @@
       "net.amethystcos.CosmeticsAddon"
     ]
   },
+  "jars": [
+    {
+      "file": "META-INF/jars/ysm-2.6.5-fabric+mc1.8.9.jar"
+    }
+  ],
   "mixins": [
     "client.mixins.json",
     "mcpacks.mixins.json",

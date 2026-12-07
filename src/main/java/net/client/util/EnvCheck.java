@@ -6,6 +6,10 @@ import java.net.HttpURLConnection;
 import java.net.URL;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import com.google.gson.JsonArray;
+import com.google.gson.JsonElement;
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
 import net.fabricmc.loader.api.FabricLoader;
 import net.fabricmc.loader.api.ModContainer;
 
@@ -54,13 +58,22 @@ public final class EnvCheck {
       String json = fetch("https://meta.legacyfabric.net/v2/versions/loader/1.8.9", 8000);
       String latest = null;
       if (json != null) {
-         Matcher m = LDR_VER.matcher(json);
-         if (m.find()) {
-            latest = m.group(1);
+         // 先按 meta 的结构取 loader.version；正则只作为接口结构变化时的兜底。
+         // 原来这里没有调用 parseLoaderVersion，正则直接匹配 JSON 里第一个
+         // "version"（可能是 game.version=1.8.9），会把加载器版本判错。
+         latest = parseLoaderVersion(json);
+         if (latest == null) {
+            Matcher m = LDR_VER.matcher(json);
+            if (m.find()) {
+               latest = m.group(1);
+            }
          }
       }
 
-      if (latest == null) {
+      boolean localKnown = local != null && !"?".equals(local);
+      if (!localKnown) {
+         loaderStatus = new EnvCheck.Status("Legacy Fabric 加载器版本未知", "Legacy Fabric loader version unknown", 0);
+      } else if (latest == null) {
          loaderStatus = new EnvCheck.Status("Legacy Fabric 加载器 " + local + " · 无法获取最新版本", "Legacy Fabric loader " + local + " · latest unknown", 0);
       } else {
          int cmp = compareVersion(local, latest);
@@ -83,11 +96,54 @@ public final class EnvCheck {
       }
    }
 
+
+   /** 从 Legacy Fabric meta 的 JSON 里取第一条 loader 版本。 */
+   private static String parseLoaderVersion(String json) {
+      try {
+         JsonElement root = new JsonParser().parse(json);
+         JsonArray array;
+         if (root.isJsonArray()) {
+            array = root.getAsJsonArray();
+         } else if (root.isJsonObject() && root.getAsJsonObject().has("loader")) {
+            return loaderVersionOf(root.getAsJsonObject());
+         } else {
+            return null;
+         }
+         for (int i = 0; i < array.size(); i++) {
+            JsonElement element = array.get(i);
+            if (element.isJsonObject()) {
+               String version = loaderVersionOf(element.getAsJsonObject());
+               if (version != null) {
+                  return version;
+               }
+            }
+         }
+      } catch (Throwable ignored) {
+      }
+      return null;
+   }
+
+   private static String loaderVersionOf(JsonObject object) {
+      if (object == null || !object.has("loader") || !object.get("loader").isJsonObject()) {
+         return null;
+      }
+      JsonObject loader = object.getAsJsonObject("loader");
+      if (!loader.has("version")) {
+         return null;
+      }
+      try {
+         return loader.get("version").getAsString();
+      } catch (Throwable ignored) {
+         return null;
+      }
+   }
+
    private static String localLoaderVersion() {
       try {
          FabricLoader loader = FabricLoader.getInstance();
-         if (loader.getModContainer("fabricloader").isPresent()) {
-            return ((ModContainer)loader.getModContainer("fabricloader").get()).getMetadata().getVersion().getFriendlyString();
+         java.util.Optional<ModContainer> container = loader.getModContainer("fabricloader");
+         if (container.isPresent()) {
+            return container.get().getMetadata().getVersion().getFriendlyString();
          }
       } catch (Exception var1) {
          ClientLog.warn("读取 Fabric Loader 版本失败", var1);
@@ -136,40 +192,33 @@ public final class EnvCheck {
 
    static String fetch(String url, int timeoutMs) {
       HttpURLConnection conn = null;
-
-      Object e;
       try {
          conn = (HttpURLConnection)new URL(url).openConnection();
          conn.setConnectTimeout(timeoutMs);
          conn.setReadTimeout(timeoutMs);
          conn.setRequestProperty("User-Agent", ModVersion.userAgent());
          conn.setRequestProperty("Accept", "application/json");
-         if (conn.getResponseCode() == 200) {
-            BufferedReader reader = new BufferedReader(new InputStreamReader(conn.getInputStream(), "UTF-8"));
+         if (conn.getResponseCode() != 200) {
+            return null;
+         }
+         try (BufferedReader reader = new BufferedReader(new InputStreamReader(conn.getInputStream(), "UTF-8"))) {
             StringBuilder sb = new StringBuilder();
-
             String line;
             while ((line = reader.readLine()) != null) {
                sb.append(line);
             }
-
-            reader.close();
             return sb.toString();
          }
-
-         e = null;
       } catch (Exception var17) {
          return null;
       } finally {
          if (conn != null) {
             try {
                conn.disconnect();
-            } catch (Exception var16) {
+            } catch (Exception ignored) {
             }
          }
       }
-
-      return (String)e;
    }
 
    public static final class Status {

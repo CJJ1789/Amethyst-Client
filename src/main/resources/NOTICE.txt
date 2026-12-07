@@ -209,6 +209,73 @@ differ, the English original prevails.
         Copyright the JInput project contributors.
 
 
+11. OpenCheatBreaker（CheatBreaker 饰品子系统）
+   文件：net/amethystcos/**（披风 / 翅膀 / 帽子）、
+         assets/amethystcosmetics/**、amethystcosmetics.mixins.json
+   上游：https://github.com/GzSakura1338/OpenCheatBreaker
+   版权：Copyright (c) OpenCheatBreaker contributors；
+         原始 CheatBreaker 相关权利归原作者。
+   许可：上游仓库未提供 LICENSE 或 COPYING 文件，未声明开源许可
+         （默认保留所有权利）。
+   说明：从上游 com.cheatbreaker.client.cosmetic 子系统逐字移植，并适配为
+         离线内置功能：不再依赖 CheatBreaker 实例、事件总线与联机
+         player-assets 服务，清单与贴图全部内置于本 jar（205 披风 / 141 翅膀 /
+         9 帽子）。贴图与模型资源沿用其原始来源，版权归原作者。
+   注意：该子系统没有可用的上游许可授权；如需公开发布，应先取得权利人
+         授权，或以独立实现替换。
+
+   [EN] Files: net/amethystcos/** (capes, wings, hats),
+        assets/amethystcosmetics/**, amethystcosmetics.mixins.json.
+        Upstream: https://github.com/GzSakura1338/OpenCheatBreaker.
+        Copyright (c) OpenCheatBreaker contributors; original CheatBreaker
+        rights remain with their respective owners.
+        License: the upstream repository provides no LICENSE or COPYING file
+        and declares no open-source licence (all rights reserved by default).
+        Note: ported verbatim from com.cheatbreaker.client.cosmetic and
+        adapted to work offline without the CheatBreaker instance, event bus
+        or the online player-assets service. Catalogue and textures are
+        bundled in this jar (205 capes / 141 wings / 9 hats); the assets remain
+        copyright their original authors.
+        Caution: no upstream licence is available for this subsystem. Public
+        redistribution requires permission from the rights holder or a
+        replacement with an independent implementation.
+
+12. Yes Steve Model（YSM）2.6.5
+   文件：META-INF/jars/ysm-2.6.5-fabric+mc1.8.9.jar（嵌套 mod）、
+         libs/ysm-2.6.5-fabric+mc1.8.9-trimmed.jar（构建输入）
+   上游：https://github.com/Prodee1633/YSM-1.8.9
+         （Yes Steve Model 的 Legacy Fabric 1.8.9 移植）
+   版权：Copyright (c) OpenYSM and Prodee1633 contributors
+   许可：MIT
+   全文：licenses/YSM-MIT.txt
+   说明：以嵌套 mod 形式随主 jar 分发；build.gradle 只做原样打包。
+         tools/trim_ysm.py 仅删除 YSM 字节码未引用的 fastutil 类并压缩
+         JSON，不删除模型、贴图或音效。
+         YSM 嵌套 jar 内还打包了 JNA 5.13.0（Apache-2.0 / LGPL-2.1）、
+         JOML 1.10.5（MIT，licenses/JOML-MIT.txt）、fastutil 8.5.6
+         （Apache-2.0）、JetBrains annotations 16.0.2（Apache-2.0）、
+         Concentus（BSD-3-Clause，licenses/CONCENTUS-BSD-3.txt）与
+         rip.ysm.zstd（Apache-2.0）。
+         YSM 为适配 1.8.9 自带少量 net.minecraft.* 兼容 shim（Mth、Component、
+         CameraType 等），由 YSM 移植方编写，不是 Mojang 原版游戏代码。
+
+   [EN] Files: META-INF/jars/ysm-2.6.5-fabric+mc1.8.9.jar (nested mod) and
+        libs/ysm-2.6.5-fabric+mc1.8.9-trimmed.jar (build input).
+        Upstream: https://github.com/Prodee1633/YSM-1.8.9, the Legacy Fabric
+        1.8.9 port of Yes Steve Model.
+        Copyright (c) OpenYSM and Prodee1633 contributors. License: MIT.
+        Full text: licenses/YSM-MIT.txt.
+        Note: distributed as a nested mod. build.gradle packages it as-is;
+        tools/trim_ysm.py only removes fastutil classes unreachable from YSM's
+        own bytecode and minifies JSON, keeping every model, texture and sound.
+        The nested jar also bundles JNA 5.13.0 (Apache-2.0 / LGPL-2.1),
+        JOML 1.10.5 (MIT, licenses/JOML-MIT.txt), fastutil 8.5.6
+        (Apache-2.0), JetBrains annotations 16.0.2 (Apache-2.0), Concentus
+        (BSD-3-Clause, licenses/CONCENTUS-BSD-3.txt) and rip.ysm.zstd
+        (Apache-2.0). A few net.minecraft.* compatibility shims (Mth,
+        Component, CameraType, etc.) are written by the YSM port, not Mojang
+        game code.
+
 原创性声明 / Statement on original authorship
 --------------------------------------------
 【中文】本项目在 Soar Client v7.1.2（Legacy-SoarClient，LGPL-3.0）的界面
@@ -218,7 +285,8 @@ net.client 中标注「Soar / 移植 / 照搬」的类属于 Soar 的修改版�
 （net.client.replay.*）不含 ReplayMod 代码。AppleSkin 仅通过 Soar 的
 AppleSkin 模块影响饥饿度显示语义；McPacks、Blur 为 MIT；JNA 为 Apache-2.0；
 原始鼠标输入（net.client.input.*）移植自 awruff/RawMouseInput（GPL-3.0）；
-字体/图标为 Apache-2.0 或 OFL-1.1。除此之外不再分发其它第三方内容。
+字体/图标为 Apache-2.0 或 OFL-1.1；OpenCheatBreaker 饰品子系统为上游移植，
+上游未附许可（见第 11 节）；YSM 2.6.5 及其内置库按各自许可分发（见第 12 节）。
 
 【English】This project is based on Soar Client v7.1.2 (Legacy-SoarClient,
 LGPL-3.0) for its UI and parts of its gameplay implementations, rewritten
@@ -229,7 +297,9 @@ this project's source package. The replay subsystem (net.client.replay.*)
 contains no ReplayMod code. AppleSkin only affects hunger-display semantics
 through Soar's AppleSkin module. McPacks and Blur are MIT; JNA is Apache-2.0;
 raw mouse input (net.client.input.*) is ported from awruff/RawMouseInput
-(GPL-3.0); fonts/icons are Apache-2.0 or OFL-1.1. No other third-party content
-is redistributed.
+(GPL-3.0); fonts/icons are Apache-2.0 or OFL-1.1. The OpenCheatBreaker cosmetic
+subsystem is an upstream port whose repository carries no licence (see
+section 11). YSM 2.6.5 and its bundled libraries are distributed under their
+respective licences (see section 12).
 
 [End of file / 文件结束]

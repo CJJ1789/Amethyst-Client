@@ -15,6 +15,7 @@ import net.minecraft.client.gui.screen.Screen;
 import net.minecraft.client.render.DiffuseLighting;
 import net.minecraft.client.render.entity.EntityRenderDispatcher;
 import net.minecraft.entity.LivingEntity;
+import org.lwjgl.opengl.GL11;
 import org.lwjgl.input.Keyboard;
 import org.lwjgl.input.Mouse;
 
@@ -88,6 +89,12 @@ public class CosmeticsScreen extends Screen {
     private float closeY;
     private final float closeSize = 26f;
 
+    /** 26.12.06：显示他人饰品开关，从设置页挪进面板右上角。 */
+    private float showX;
+    private float showY;
+    private final float showW = 40f;
+    private final float showH = 22f;
+
     private long lastNanos;
     private float dt;
 
@@ -118,6 +125,8 @@ public class CosmeticsScreen extends Screen {
 
         this.tabY = this.cardY + PAD;
         this.closeX = this.cardX + this.cardW - this.closeSize - 8f;
+        this.showX = this.closeX - 18f - this.showW;
+        this.showY = this.tabY + (this.tabH - this.showH) / 2f;
         this.closeY = this.cardY + 8f;
 
         float tx = this.cardX + PAD;
@@ -231,6 +240,7 @@ public class CosmeticsScreen extends Screen {
         this.canvas.roundRect(this.cardX, this.cardY, this.cardW, this.cardH, 22f,
                 Md3Colors.alpha(theme.colors.surfaceContainerHigh, 0.94f));
 
+        this.renderShowOthers(theme, mouseX, mouseY);
         this.renderTabs(theme, mouseX, mouseY);
         this.renderLeft(theme, mouseX, mouseY);
         this.renderRight(theme, mouseX, mouseY);
@@ -245,6 +255,21 @@ public class CosmeticsScreen extends Screen {
     /* ------------------------------------------------------------------ */
     /* 顶部页签                                                            */
     /* ------------------------------------------------------------------ */
+
+    private void renderShowOthers(Md3Theme theme, int mouseX, int mouseY) {
+        boolean on = CosmeticsConfig.showOthers;
+        int track = on ? theme.colors.primary
+                : Md3Colors.alpha(theme.colors.onSurfaceVariant, 0.38f);
+        this.canvas.roundRect(this.showX, this.showY, this.showW, this.showH, this.showH / 2f, track);
+        float knob = this.showH - 6f;
+        float knobX = on ? this.showX + this.showW - 3f - knob : this.showX + 3f;
+        this.canvas.roundRect(knobX, this.showY + 3f, knob, knob, knob / 2f, 0xFFFFFFFF);
+        String label = ClientLang.t("显示他人饰品", "Show on others");
+        float tw = this.canvas.textWidth(label, Md3Type.LABEL_MEDIUM);
+        Md3Text.centered(this.canvas, label, this.showX - 8f - tw / 2f,
+                this.showY + this.showH / 2f, Md3Type.LABEL_MEDIUM,
+                Md3Colors.alpha(theme.colors.onSurface, 0.75f));
+    }
 
     private void renderTabs(Md3Theme theme, int mouseX, int mouseY) {
         for (int i = 0; i < 3; i++) {
@@ -464,11 +489,36 @@ public class CosmeticsScreen extends Screen {
         int size = (int) Math.max(24f, Math.min(48f, this.rightH * 0.22f));
         EntityRenderDispatcher dispatcher = this.client.getEntityRenderManager();
 
+        // 面板的主体是 Md3Canvas 的 2D 绘制，结束时 depth test 是关的、blend 是开的。
+        // 3D 实体如果直接接着画，零件之间没有深度遮挡，披风/头发/手臂会互相盖错，
+        // 看起来就像人物被“拆开”了。这里先把 3D 需要的最小状态打开，画完原样还原。
+        boolean prevDepthTest = GL11.glIsEnabled(GL11.GL_DEPTH_TEST);
+        boolean prevDepthMask = GL11.glGetBoolean(GL11.GL_DEPTH_WRITEMASK);
+        boolean prevBlend = GL11.glIsEnabled(GL11.GL_BLEND);
+        boolean prevAlphaTest = GL11.glIsEnabled(GL11.GL_ALPHA_TEST);
+        boolean prevCull = GL11.glIsEnabled(GL11.GL_CULL_FACE);
+        boolean prevTexture = GL11.glIsEnabled(GL11.GL_TEXTURE_2D);
+        int prevBlendSrc = GL11.glGetInteger(GL11.GL_BLEND_SRC);
+        int prevBlendDst = GL11.glGetInteger(GL11.GL_BLEND_DST);
+
+        float savedPrevBodyYaw = entity.prevBodyYaw;
         float savedBodyYaw = entity.bodyYaw;
+        float savedPrevYaw = entity.prevYaw;
         float savedYaw = entity.yaw;
+        float savedPrevPitch = entity.prevPitch;
         float savedPitch = entity.pitch;
         float savedPrevHeadYaw = entity.prevHeadYaw;
         float savedHeadYaw = entity.headYaw;
+
+        GlStateManager.enableDepthTest();
+        GlStateManager.depthFunc(GL11.GL_LEQUAL);
+        GlStateManager.depthMask(true);
+        GlStateManager.disableBlend();
+        GlStateManager.enableAlphaTest();
+        GlStateManager.alphaFunc(GL11.GL_GREATER, 0.1F);
+        GlStateManager.enableCull();
+        GlStateManager.enableTexture();
+        GlStateManager.color(1.0F, 1.0F, 1.0F, 1.0F);
 
         GlStateManager.enableColorMaterial();
         GlStateManager.pushMatrix();
@@ -481,19 +531,25 @@ public class CosmeticsScreen extends Screen {
         GlStateManager.rotate(-135.0F, 0.0F, 1.0F, 0.0F);
         GlStateManager.rotate(this.previewPitch, 1.0F, 0.0F, 0.0F);
 
+        entity.prevBodyYaw = this.previewYaw;
         entity.bodyYaw = this.previewYaw;
+        entity.prevYaw = this.previewYaw;
         entity.yaw = this.previewYaw;
+        entity.prevPitch = this.previewPitch;
         entity.pitch = this.previewPitch;
-        entity.headYaw = this.previewYaw;
         entity.prevHeadYaw = this.previewYaw;
+        entity.headYaw = this.previewYaw;
 
         dispatcher.setYaw(180.0F);
         dispatcher.setRenderShadows(false);
         dispatcher.render(entity, 0.0, 0.0, 0.0, 0.0F, 1.0F);
         dispatcher.setRenderShadows(true);
 
+        entity.prevBodyYaw = savedPrevBodyYaw;
         entity.bodyYaw = savedBodyYaw;
+        entity.prevYaw = savedPrevYaw;
         entity.yaw = savedYaw;
+        entity.prevPitch = savedPrevPitch;
         entity.pitch = savedPitch;
         entity.prevHeadYaw = savedPrevHeadYaw;
         entity.headYaw = savedHeadYaw;
@@ -504,6 +560,18 @@ public class CosmeticsScreen extends Screen {
         GlStateManager.activeTexture(GLX.lightmapTextureUnit);
         GlStateManager.disableTexture();
         GlStateManager.activeTexture(GLX.textureUnit);
+
+        GlStateManager.depthMask(prevDepthMask);
+        if (prevDepthTest) GlStateManager.enableDepthTest(); else GlStateManager.disableDepthTest();
+        if (prevAlphaTest) GlStateManager.enableAlphaTest(); else GlStateManager.disableAlphaTest();
+        if (prevCull) GlStateManager.enableCull(); else GlStateManager.disableCull();
+        if (prevTexture) GlStateManager.enableTexture(); else GlStateManager.disableTexture();
+        if (prevBlend) {
+            GlStateManager.enableBlend();
+            GlStateManager.blendFunc(prevBlendSrc, prevBlendDst);
+        } else {
+            GlStateManager.disableBlend();
+        }
     }
 
     /* ------------------------------------------------------------------ */
@@ -542,6 +610,12 @@ public class CosmeticsScreen extends Screen {
             this.previewDragging = true;
             this.previewLastX = mouseX;
             this.previewLastY = mouseY;
+            return;
+        }
+        if (ClientUi.hit(mouseX, mouseY, this.showX, this.showY, this.showW, this.showH)) {
+            CosmeticsConfig.showOthers = !CosmeticsConfig.showOthers;
+            CosmeticsConfig.save();
+            ClientUi.click();
             return;
         }
         if (ClientUi.hit(mouseX, mouseY, this.closeX, this.closeY, this.closeSize, this.closeSize)

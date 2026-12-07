@@ -139,6 +139,75 @@ public final class SettingsSpec {
    public static final int PAUSE_GAME = 177;
    /** 1.0.3：客户端 MD3 界面的整体尺寸（0.1x–2.0x，1.0x 为原始大小，小于 1 即整体缩小）。 */
    public static final int UI_SCALE = 178;
+   // ---- 1.0.5：HUD 位置自定义 + 药水效果 HUD ----
+   /** 自定义聊天栏位置（关 = 原版 2,20）。 */
+   public static final int CHAT_POS_CUSTOM = 179;
+   /** 自定义计分板位置（关 = 原版右上角）。 */
+   public static final int SCORE_POS_CUSTOM = 180;
+   /** 药水效果 HUD 总开关。 */
+   public static final int POTION_HUD = 181;
+   /** 药水面板样式（-1 跟随聊天栏 / 0..9 HudTheme 样式）。 */
+   public static final int POTION_THEME = 182;
+   /** 打开 HUD 位置编辑页（拖动三块面板）。 */
+   public static final int HUD_LAYOUT_EDIT = 183;
+   /** 三块 HUD 的缩放（0.01–2.00）。 */
+   public static final int CHAT_HUD_SCALE = 184;
+   public static final int SCORE_HUD_SCALE = 185;
+   public static final int POTION_HUD_SCALE = 186;
+   /** 药水面板「默认」样式的底色。 */
+   public static final int POTION_BG = 187;
+   // ---- 1.0.7：连击 / CPS / 指南针 / 按键显示 ----
+   public static final int COMBO_HUD = 188;
+   /** 连击文字（点开是文字输入页，可填中文，默认 Combo）。 */
+   public static final int COMBO_TEXT = 189;
+   public static final int COMBO_FORMAT = 190;
+   public static final int COMBO_STYLE = 191;
+   public static final int COMBO_SIZE = 192;
+   public static final int CPS_HUD = 193;
+   public static final int CPS_MODE = 194;
+   public static final int CPS_FORMAT = 195;
+   public static final int CPS_STYLE = 196;
+   public static final int CPS_SIZE = 197;
+   public static final int COMPASS_HUD = 198;
+   public static final int COMPASS_STYLE = 199;
+   public static final int COMPASS_SIZE = 200;
+   public static final int KEYS_HUD = 201;
+   public static final int KEYS_STYLE = 202;
+   public static final int KEYS_SIZE = 203;
+   /** 四块 HUD 在「默认」样式下的底色 / 透明度。 */
+   public static final int COMBO_BG = 204;
+   public static final int CPS_BG = 205;
+   public static final int COMPASS_BG = 206;
+   public static final int KEYS_BG = 207;
+   /** 26.12.06：护甲/手持物品耐久 + FPS。 */
+   public static final int ARMOR_HUD = 208;
+   public static final int ARMOR_STYLE = 209;
+   public static final int ARMOR_BG = 210;
+   public static final int ARMOR_SIZE = 211;
+   public static final int FPS_HUD = 212;
+   public static final int FPS_FORMAT = 213;
+   public static final int FPS_STYLE = 214;
+   public static final int FPS_BG = 215;
+   public static final int FPS_SIZE = 216;
+   public static final int FPS_SPOOF = 217;
+   public static final int FPS_SPOOF_MULT = 218;
+   /** 「/」后面那一位是否显示（单独开关）。 */
+   public static final int FPS_DUAL = 219;
+   /** FPS / CPS 的自定义标签文字（编辑页与连击共用）。 */
+   public static final int FPS_TEXT = 220;
+   public static final int CPS_TEXT = 221;
+   /** 「样式冒号」开关：打开后模板里标签和数字之间用 ":" 连接。 */
+   public static final int COMBO_COLON = 222;
+   public static final int CPS_COLON = 223;
+   public static final int FPS_COLON = 224;
+
+   /** 26.12.06_5：热键栏分类下的「状态条显示」卡片与五个子开关。 */
+   public static final int STATUS_ON = 225;
+   public static final int STATUS_ARMOR = 226;
+   public static final int STATUS_EXP = 227;
+   public static final int STATUS_HEALTH = 228;
+   public static final int STATUS_FOOD = 229;
+   public static final int STATUS_AIR = 230;
    public static final int HL_ANIM = 154;
    public static final int BREAD_SPACING = 155;
    public static final int BLOOD_MULT = 156;
@@ -197,11 +266,18 @@ public final class SettingsSpec {
    public static final int G_BRAND = 234;
    public static final int G_INV = 235;
    public static final int G_HUD = 236;
+   // 216 = ESP、217 = 饰品 是运行时 addon 占用的 id，这里改用 240..243 避免撞车。
+   public static final int G_COMBO = 240;
+   public static final int G_CPS = 241;
+   public static final int G_COMPASS = 242;
+   public static final int G_KEYS = 243;
+   public static final int G_ARMOR = 244;
+   public static final int G_FPS = 245;
    public static final int G_COMBAT = 237;
    public static final int G_FONT = 238;
    /** 1.0.3：背景模糊与渐变色从「客户端设置」中独立出来。 */
    public static final int G_BACKGROUND = 239;
-   public static final int GROUPS = 26;
+   public static final int GROUPS = 36;
    public static final int[][] ROWS = new int[][]{
       {-1, -1, 221},
       {0, 221, 55},
@@ -258,8 +334,7 @@ public final class SettingsSpec {
       {0, 208, 20},
       {2, 208, 21},
       {2, 208, 22},
-      {1, 208, 148},
-      {1, 208, 149},
+      // 26.12.06_2：高亮填充/描边透明度两项已删（颜色自带 alpha，重复了）。
       {1, 208, 150},
       {0, 208, 151},
       {0, 208, 154},
@@ -270,18 +345,25 @@ public final class SettingsSpec {
       {0, 209, 160},
       {5, 209, 161},
       {-1, -1, 210},
+      {1, 210, 184},
       {0, 210, 52},
       {0, 210, 80},
       {3, 210, 152},
       {2, 210, 27},
       {0, 210, 158},
       {-1, -1, 211},
+      {1, 211, 185},
       {0, 211, 53},
       {0, 211, 54},
       {3, 211, 153},
       {2, 211, 29},
       {0, 211, 105},
       {5, 211, 106},
+      {-1, -1, 236},
+      {1, 236, 186},
+      {0, 236, 181},
+      {3, 236, 182},
+      {2, 236, 187},
       {-1, -1, 212},
       {3, 212, 30},
       {0, 212, 31},
@@ -333,9 +415,12 @@ public final class SettingsSpec {
       {0, 225, 82},
       {0, 225, 83},
       {0, 225, 118},
-      {0, 225, 119},
+      // 26.12.06_2：血液音效改成「启用血液粒子」卡片里的内联副开关，倍率跟在它后面。
+      {6, 225, 119},
       {1, 225, 156},
       {-1, -1, 227},
+      // 「启用苹果皮」是 APPLE SKIN 分类自己的开关，之前误挂到热键栏(232)，
+      // 导致 227 分类没有条目、设置页显示 “APPLE SKIN / 0 settings”。
       {0, 227, 117},
       {-1, -1, 228},
       {0, 228, 120},
@@ -352,9 +437,14 @@ public final class SettingsSpec {
       {0, 230, 127},
       {-1, -1, 232},
       {0, 232, 130},
-      {3, 232, 131},
+      {6, 232, 132},
       {3, 232, 173},
-      {0, 232, 132},
+      {3, 232, 131},
+      {0, 232, 226},
+      {0, 232, 227},
+      {0, 232, 228},
+      {0, 232, 229},
+      {0, 232, 230},
       {-1, -1, 234},
       {3, 234, 135},
       {-1, -1, 235},
@@ -363,6 +453,49 @@ public final class SettingsSpec {
       {0, 235, 141},
       {-1, -1, 226},
       {3, 226, 110},
+      {-1, -1, 240},
+      {0, 240, 188},
+      {5, 240, 189},
+      {3, 240, 190},
+      {3, 240, 191},
+      {2, 240, 204},
+      {1, 240, 192},
+      {0, 240, 222},
+      {-1, -1, 241},
+      {0, 241, 193},
+      {3, 241, 194},
+      {3, 241, 195},
+      {5, 241, 221},
+      {3, 241, 196},
+      {2, 241, 205},
+      {1, 241, 197},
+      {0, 241, 223},
+      {-1, -1, 242},
+      {0, 242, 198},
+      {3, 242, 199},
+      {2, 242, 206},
+      {1, 242, 200},
+      {-1, -1, 243},
+      {0, 243, 201},
+      {3, 243, 202},
+      {2, 243, 207},
+      {1, 243, 203},
+      {-1, -1, 244},
+      {0, 244, 208},
+      {3, 244, 209},
+      {2, 244, 210},
+      {1, 244, 211},
+      {-1, -1, 245},
+      {0, 245, 212},
+      {3, 245, 213},
+      {5, 245, 220},
+      {3, 245, 214},
+      {2, 245, 215},
+      {1, 245, 216},
+      {0, 245, 219},
+      {0, 245, 224},
+      {0, 245, 217},
+      {1, 245, 218},
    };
    /**
     * 1.0.2_2：ROWS 里每一行是不是「一个设置项的第一行」。
@@ -371,8 +504,8 @@ public final class SettingsSpec {
     * 界面按标记切，不再靠位置猜。
     */
    public static final boolean[] UNIT_HEAD = new boolean[ROWS.length];
-   public static final String[] GROUP_NAME_ZH = new String[40];
-   public static final String[] GROUP_NAME_EN = new String[40];
+   public static final String[] GROUP_NAME_ZH = new String[46];
+   public static final String[] GROUP_NAME_EN = new String[46];
    public static final String[][] LABELS = new String[][]{
       {"", ""},
       {"受击无抖动", "No hurt shake"},
@@ -509,7 +642,7 @@ public final class SettingsSpec {
       {"击杀特效音效", "Kill effect sound"}, // 127
       {"", ""}, // 128 已移除：击杀音效没有任何作用
       {"", ""}, // 129 已移除：同上
-      {"启用现代热键栏", "Modern hotbar"}, // 130
+      {"soar热键栏", "soar hotbar"}, // 130
       {"热键栏样式", "Hotbar design"}, // 131
       {"选中框平滑", "Smooth selection"}, // 132
       {"启用攻击范围圈", "Reach circles"}, // 133
@@ -558,7 +691,61 @@ public final class SettingsSpec {
       {"", ""}, // 175 已移除
       {"", ""}, // 176 已移除
       {"暂停游戏", "Pause game"}, // 177
-      {"UI 窗口尺寸", "UI window size"} // 178
+      {"UI 窗口尺寸", "UI window size"}, // 178
+      // ---- 1.0.5：HUD 位置 + 药水效果 ----
+      {"自定义聊天栏位置", "Custom chat position"}, // 179
+      {"自定义计分板位置", "Custom scoreboard position"}, // 180
+      {"药水效果显示", "Potion effects HUD"}, // 181
+      {"药水面板样式", "Potion panel style"}, // 182
+      {"编辑 HUD 位置", "Edit HUD layout"}, // 183
+      {"聊天栏大小", "Chat size"}, // 184
+      {"计分板大小", "Scoreboard size"}, // 185
+      {"药水面板大小", "Potion panel size"}, // 186
+      {"药水背景颜色", "Potion background"}, // 187
+      // ---- 1.0.7：连击 / CPS / 指南针 / 按键显示 ----
+      {"连击计数器", "Combo counter"}, // 188
+      {"连击文字", "Combo label"}, // 189
+      {"连击显示格式", "Combo layout"}, // 190
+      {"连击背景样式", "Combo background"}, // 191
+      {"连击面板大小", "Combo panel size"}, // 192
+      {"CPS 显示", "CPS display"}, // 193
+      {"CPS 显示哪一侧", "CPS side"}, // 194
+      {"CPS 显示格式", "CPS layout"}, // 195
+      {"CPS 背景样式", "CPS background"}, // 196
+      {"CPS 面板大小", "CPS panel size"}, // 197
+      {"指南针", "Compass"}, // 198
+      {"指南针背景样式", "Compass background"}, // 199
+      {"指南针大小", "Compass size"}, // 200
+      {"按键显示", "Keystrokes"}, // 201
+      {"按键背景样式", "Keystrokes background"}, // 202
+      {"按键显示大小", "Keystrokes size"}, // 203
+      {"连击背景颜色", "Combo background color"}, // 204
+      {"CPS 背景颜色", "CPS background color"}, // 205
+      {"指南针背景颜色", "Compass background color"}, // 206
+      {"按键背景颜色", "Keystrokes background color"}, // 207
+      {"护甲与手持耐久", "Armor & held durability"}, // 208
+      {"耐久背景样式", "Durability background"}, // 209
+      {"耐久背景颜色", "Durability background color"}, // 210
+      {"耐久面板大小", "Durability panel size"}, // 211
+      {"FPS 显示", "FPS display"}, // 212
+      {"FPS 显示格式", "FPS layout"}, // 213
+      {"FPS 背景样式", "FPS background"}, // 214
+      {"FPS 背景颜色", "FPS background color"}, // 215
+      {"FPS 面板大小", "FPS panel size"}, // 216
+      {"FPS 伪装", "FPS spoof"}, // 217
+      {"FPS 伪装倍率", "FPS spoof multiplier"}, // 218
+      {"FPS 双值显示", "FPS dual value"}, // 219
+      {"FPS 文字", "FPS label"}, // 220
+      {"CPS 文字", "CPS label"}, // 221
+      {"连击样式冒号", "Combo colon"}, // 222
+      {"CPS 样式冒号", "CPS colon"}, // 223
+      {"FPS 样式冒号", "FPS colon"}, // 224
+      {"状态条隐藏", "Hide status bars"}, // 225
+      {"隐藏护甲条", "Hide armor bar"}, // 226
+      {"隐藏经验条", "Hide experience bar"}, // 227
+      {"隐藏血条", "Hide health bar"}, // 228
+      {"隐藏饥饿条", "Hide hunger bar"}, // 229
+      {"隐藏氧气条", "Hide oxygen bar"} // 230
    };
    public static final String[][] WEATHER_NAMES = new String[][]{{"跟随", "Follow"}, {"晴", "Clear"}, {"雨", "Rain"}, {"雷暴", "Storm"}, {"雪", "Snow"}};
 
@@ -607,6 +794,49 @@ public final class SettingsSpec {
     * 1.0.3_26：HUD 背景样式 —— 原版 + Soar {@code HUDMod.drawBackground} 的九种 Mod Theme。
     * 下标与 {@code net.client.util.HudTheme} 的 STYLE_* 常量一一对应。
     */
+   /** 连击用的八种排版（顺序即 {@code HudExtras.format} 的下标），示例值统一用 0。 */
+   public static final String[][] COMBO_FORMAT_NAMES = new String[][]{
+      {"Combo 0", "Combo 0"},
+      {"0 Combo", "0 Combo"},
+      {"[Combo 0]", "[Combo 0]"},
+      {"[0 Combo]", "[0 Combo]"},
+      {"<Combo 0>", "<Combo 0>"},
+      {"<0 Combo>", "<0 Combo>"},
+      {"<Combo> 0", "<Combo> 0"},
+      {"0 <Combo>", "0 <Combo>"}
+   };
+
+   /** CPS 用的八种排版，和连击同一套模板，只是标签换成 CPS。 */
+   public static final String[][] CPS_FORMAT_NAMES = new String[][]{
+      {"CPS 0", "CPS 0"},
+      {"0 CPS", "0 CPS"},
+      {"[CPS 0]", "[CPS 0]"},
+      {"[0 CPS]", "[0 CPS]"},
+      {"<CPS 0>", "<CPS 0>"},
+      {"<0 CPS>", "<0 CPS>"},
+      {"<CPS> 0", "<CPS> 0"},
+      {"0 <CPS>", "0 <CPS>"}
+   };
+
+   /** CPS 显示哪一侧。 */
+   public static final String[][] CPS_SIDE_NAMES = new String[][]{
+      {"左键", "Left"},
+      {"右键", "Right"},
+      {"左右", "Both"}
+   };
+
+   /** FPS 排版：当前/上限、只显示当前、无空格。 */
+   public static final String[][] FPS_FORMAT_NAMES = new String[][]{
+      {"FPS 0", "FPS 0"},
+      {"0 FPS", "0 FPS"},
+      {"[FPS 0]", "[FPS 0]"},
+      {"[0 FPS]", "[0 FPS]"},
+      {"<FPS 0>", "<FPS 0>"},
+      {"<0 FPS>", "<0 FPS>"},
+      {"<FPS> 0", "<FPS> 0"},
+      {"0 <FPS>", "0 <FPS>"}
+   };
+
    public static final String[][] PANEL_STYLE_NAMES = new String[][]{
       {"默认", "Default"},
       {"渐变", "Gradient"},
@@ -619,6 +849,7 @@ public final class SettingsSpec {
       {"深色", "Dark"},
       {"浅色", "Light"}
    };
+
 
    public static List<String> validate() {
       List<String> problems = new ArrayList<>();
@@ -724,6 +955,14 @@ public final class SettingsSpec {
       if (headKey == SB_COLOR) {
          return net.client.ClientConfig.scorePanelStyle == 0;
       }
+      // 26.12.06_9：只有热键栏自己的样式/面板/平滑挂在 soar热键栏 总开关下；
+      // 护甲/经验/血条/饥饿/氧气是独立 HUD 元素，不跟热键栏开关联动。
+      if (isHotbarDependent(headKey)) {
+         return net.client.ClientConfig.modernHotbar;
+      }
+      if (isBgColor(headKey)) {
+         return styleOf(headKey) == 0;
+      }
       return true;
    }
 
@@ -735,7 +974,51 @@ public final class SettingsSpec {
       if (childKey == SB_COLOR) {
          return net.client.ClientConfig.scorePanelStyle == 0;
       }
+      if (isHotbarDependent(childKey)) {
+         return net.client.ClientConfig.modernHotbar;
+      }
+      // 药水面板的「默认」样式才有单独的背景色，切到其它样式时收起。
+      if (childKey == POTION_BG) {
+         return net.client.ClientConfig.potionPanelStyle == 0;
+      }
+      // 26.12.06_2：连击 / CPS / 指南针 / 按键 / 护甲 / FPS 六块的背景色同理——
+      // 只有样式停在「默认」时才显示「背景颜色」，切到任何一种自绘样式都收起。
+      if (isBgColor(childKey)) {
+         return styleOf(childKey) == 0;
+      }
       return true;
+   }
+
+   /** 这些背景色行只服务「默认」样式。 */
+   private static boolean isBgColor(int key) {
+      return key == COMBO_BG || key == CPS_BG || key == COMPASS_BG
+            || key == KEYS_BG || key == ARMOR_BG || key == FPS_BG;
+   }
+
+   /** 挂在「soar热键栏」总开关下的设置；总开关关闭时整组隐藏。 */
+   private static boolean isHotbarDependent(int key) {
+      return key == HOTBAR_DESIGN || key == HOTBAR_THEME || key == HOTBAR_SMOOTH;
+   }
+
+   /** 背景色行对应的样式项当前值（0 = 默认）。 */
+   private static int styleOf(int key) {
+      switch (key) {
+         case COMBO_BG: return net.client.ClientConfig.comboStyle;
+         case CPS_BG: return net.client.ClientConfig.cpsStyle;
+         case COMPASS_BG: return net.client.ClientConfig.compassStyle;
+         case KEYS_BG: return net.client.ClientConfig.keysStyle;
+         case ARMOR_BG: return net.client.ClientConfig.armorStyle;
+         case FPS_BG: return net.client.ClientConfig.fpsStyle;
+         default: return 0;
+      }
+   }
+
+   /** 改这些样式项会增减卡片行，选完要重建详情页。 */
+   public static boolean styleAffectsLayout(int key) {
+      return key == CHAT_THEME || key == SCORE_THEME || key == POTION_THEME
+            || key == COMBO_STYLE || key == CPS_STYLE || key == COMPASS_STYLE
+            || key == KEYS_STYLE || key == ARMOR_STYLE || key == FPS_STYLE
+            || key == HOTBAR_ON;
    }
 
    private static void gname(int id, String zh, String en) {
@@ -856,8 +1139,12 @@ public final class SettingsSpec {
          return true;
       }
       // 1.0.3_26：聊天/计分板的背景样式是独立下拉选择，不能挂到上一个开关卡片下面。
-      if (member[2] == CHAT_THEME || member[2] == SCORE_THEME
-            || member[2] == HOTBAR_THEME) {
+      if (member[2] == CHAT_THEME || member[2] == SCORE_THEME) {
+         return true;
+      }
+      // 1.0.5：「编辑 HUD 位置」是独立入口，排序后可能紧跟在某个开关后面，
+      // 不能因此被当成那个开关的子行。
+      if (member[2] == HUD_LAYOUT_EDIT) {
          return true;
       }
       // 1.0.3_28：聊天/计分板背景颜色是面板样式卡片的子行，紧跟在样式后面。
@@ -972,10 +1259,16 @@ public final class SettingsSpec {
       gname(228, "面包屑", "BREADCRUMBS");
       gname(229, "跳跃圆环", "JUMP CIRCLE");
       gname(230, "击杀特效", "KILL EFFECTS");
-      gname(232, "现代热键栏", "HOTBAR");
+      gname(232, "热键栏", "Hotbar");
       gname(234, "客户端伪装", "CLIENT SPOOF");
       gname(235, "物品栏设置", "INVENTORY SETTINGS");
-      gname(236, "HUD 主题", "HUD THEME");
+      gname(236, "药水效果显示", "POTION EFFECTS");
+      gname(240, "连击计数器", "COMBO COUNTER");
+      gname(241, "CPS 显示", "CPS");
+      gname(242, "指南针", "COMPASS");
+      gname(243, "按键显示", "KEYSTROKES");
+      gname(244, "护甲与手持物品", "ARMOR & HELD");
+      gname(245, "FPS 显示", "FPS");
       gname(237, "战斗", "COMBAT");
       gname(238, "字体", "FONTS");
       gname(239, "页面背景设置", "PAGE BACKGROUND");

@@ -1,12 +1,7 @@
 package net.client.util;
 
-import java.io.BufferedReader;
-import java.io.InputStreamReader;
-import java.net.HttpURLConnection;
 import java.net.URI;
-import java.net.URL;
-import java.net.URLEncoder;
-import java.util.ArrayList;
+import java.net.URLEncoder;import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -69,7 +64,9 @@ public final class ModrinthUpdater {
    }
 
    private static boolean isSelf(String id) {
-      return "client".equals(id) || "minecraft".equals(id) || "java".equals(id);
+      // 1.0.3_x：和 CurseForgeUpdater 对齐，loader / 游戏本体 / 运行时都不查。
+      return "client".equals(id) || "minecraft".equals(id) || "java".equals(id)
+            || "fabricloader".equals(id) || "fabric".equals(id) || "fabric-api".equals(id);
    }
 
    /**
@@ -143,43 +140,9 @@ public final class ModrinthUpdater {
    }
 
    private static String fetch(String url, int timeoutMs) {
-      HttpURLConnection conn = null;
-
-      Object var20;
-      try {
-         conn = (HttpURLConnection)new URL(url).openConnection();
-         conn.setConnectTimeout(timeoutMs);
-         conn.setReadTimeout(timeoutMs);
-         conn.setRequestProperty("User-Agent", ModVersion.userAgent());
-         conn.setRequestProperty("Accept", "application/json");
-         int code = conn.getResponseCode();
-         if (code == 200) {
-            BufferedReader reader = new BufferedReader(new InputStreamReader(conn.getInputStream(), "UTF-8"));
-            StringBuilder sb = new StringBuilder();
-
-            String line;
-            while ((line = reader.readLine()) != null) {
-               sb.append(line);
-            }
-
-            reader.close();
-            return sb.toString();
-         }
-
-         var20 = null;
-      } catch (Exception var18) {
-         return null;
-      } finally {
-         if (conn != null) {
-            try {
-               conn.disconnect();
-            } catch (Exception var17) {
-               ClientLog.warn("断开 HTTP 连接失败", var17);
-            }
-         }
-      }
-
-      return (String)var20;
+      // 与 EnvCheck 共用同一套 HTTP 实现：原来这里单独抄了一份，BufferedReader
+      // 在读取出错时不会关闭，连接会一直占着。
+      return EnvCheck.fetch(url, timeoutMs);
    }
 
    public static void openPage(String page) {

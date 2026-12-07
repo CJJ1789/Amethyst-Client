@@ -6,6 +6,7 @@ import org.lwjgl.BufferUtils;
 import org.lwjgl.opengl.GL11;
 
 import java.nio.FloatBuffer;
+import java.nio.IntBuffer;
 
 /**
  * 反隐身：把喝了隐身药水的人/怪在渲染时临时“取消隐身”，用半透明画出来。
@@ -21,12 +22,16 @@ import java.nio.FloatBuffer;
 public final class AntiInvis {
 
     private static final FloatBuffer COLOR_BUF = BufferUtils.createFloatBuffer(4);
+    private static final IntBuffer BLEND_SRC_BUF = BufferUtils.createIntBuffer(1);
+    private static final IntBuffer BLEND_DST_BUF = BufferUtils.createIntBuffer(1);
 
     /** 当前这一次渲染被临时显形的实体，null 表示没有。 */
     private static LivingEntity active;
     private static boolean previousInvisible;
     private static boolean previousBlend;
     private static boolean previousAlphaTest;
+    private static int previousBlendSrc;
+    private static int previousBlendDst;
 
     private AntiInvis() {
     }
@@ -55,6 +60,12 @@ public final class AntiInvis {
 
         previousBlend = GL11.glIsEnabled(GL11.GL_BLEND);
         previousAlphaTest = GL11.glIsEnabled(GL11.GL_ALPHA_TEST);
+        BLEND_SRC_BUF.clear();
+        BLEND_DST_BUF.clear();
+        GL11.glGetInteger(GL11.GL_BLEND_SRC, BLEND_SRC_BUF);
+        GL11.glGetInteger(GL11.GL_BLEND_DST, BLEND_DST_BUF);
+        previousBlendSrc = BLEND_SRC_BUF.get(0);
+        previousBlendDst = BLEND_DST_BUF.get(0);
         COLOR_BUF.clear();
         GL11.glGetFloat(GL11.GL_CURRENT_COLOR, COLOR_BUF);
 
@@ -83,6 +94,8 @@ public final class AntiInvis {
         } else {
             GL11.glDisable(GL11.GL_ALPHA_TEST);
         }
+        // 混合函数也还原：实体渲染和后续方块渲染会复用 GL 状态，不能只还原开关。
+        GL11.glBlendFunc(previousBlendSrc, previousBlendDst);
     }
 
     /** 每 tick 兜底：上一次渲染留下的残留状态一律还原。 */

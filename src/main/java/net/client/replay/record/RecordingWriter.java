@@ -176,10 +176,12 @@ public final class RecordingWriter {
             throw closeFailure;
         }
 
-        File out = new File(ReplayPaths.replaysDir(), ReplayPaths.sanitizeName(meta.worldName) + "-" + ReplayPaths.timestampName() + ".lcr");
+        String baseName = ReplayPaths.sanitizeName(meta.worldName) + "-" + ReplayPaths.timestampName();
+        File out = new File(ReplayPaths.replaysDir(), baseName + ".lcr");
         int suffix = 1;
         while (out.exists()) {
-            out = new File(ReplayPaths.replaysDir(), ReplayPaths.sanitizeName(meta.worldName) + "-" + ReplayPaths.timestampName() + "-" + suffix + ".lcr");
+            // 时间戳只取一次，否则跨秒时重试会跳到另一个基准名上。
+            out = new File(ReplayPaths.replaysDir(), baseName + "-" + suffix + ".lcr");
             suffix++;
         }
         meta.packetCount = packetCount;

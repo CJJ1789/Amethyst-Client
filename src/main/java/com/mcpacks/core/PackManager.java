@@ -227,7 +227,7 @@ public class PackManager {
             Runtime.getRuntime().exec(new String[]{"xdg-open", this.currentDir.getAbsolutePath()});
          }
       } catch (Exception var2) {
-         var2.printStackTrace();
+         net.client.util.ClientLog.warn("打开资源包文件夹失败", var2);
       }
    }
 

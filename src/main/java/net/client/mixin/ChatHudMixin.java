@@ -22,7 +22,24 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
    priority = 1200
 )
 public abstract class ChatHudMixin {
-   private static int DEBUG;
+   /*
+    * 1.0.4 perf：聊天行宽缓存。
+    *
+    * 面板高度 / 宽度需要知道「可见行里最长的一行有多宽」。旧实现每帧都对每一行
+    * 调 asFormattedString()（逐字符拼 § 样式码）再 getStringWidth()（逐字符查
+    * 字形宽度），手机上就是每帧固定几十微秒的字符串垃圾 + 上千次字形查表。
+    *
+    * 行宽只取决于文本本身，所以按 ChatHudLine 的对象身份缓存（聊天行是不可变的
+    * 文本快照，同一对象宽度恒定）。容量 32 的环形表、开放寻址，命中时零分配；
+    * 表满后按写入游标覆盖最旧的槽位（旧对象已经被淘汰，不会再用到）。
+    */
+   private static final int WIDTH_CACHE_SIZE = 32;
+   private static final int WIDTH_CACHE_MASK = WIDTH_CACHE_SIZE - 1;
+   private static final ChatHudLine[] widthKeys = new ChatHudLine[WIDTH_CACHE_SIZE];
+   private static final int[] widthValues = new int[WIDTH_CACHE_SIZE];
+   private static int widthCursor;
+   /** 现代字体开关会改变 getStringWidth 的结果，切换时整表作废。 */
+   private static boolean widthCacheModernFont;
 
    @Shadow
    @Final
@@ -82,7 +99,50 @@ public abstract class ChatHudMixin {
       boolean focused = MinecraftClient.getInstance().currentScreen
             instanceof net.minecraft.client.gui.screen.ChatScreen;
       float lift = ClientConfig.chatHeightFix && !focused ? 12f : 0f;
+      // 1.0.5：聊天栏位置统一由「编辑 HUD 位置」页面调整（默认值等价于原版 (2,20)），
+      // 不再有「自定义位置」开关。
+      //
+      // 坐标系：InGameHud.render 先把矩阵移到 (0, H-48) 才调 ChatHud.render，
+      // 这里拿到的 20 是相对那个点的。
+      //
+      // 百分比用 HudLayout 的「可移动范围」语义：0 = 贴边、0.5 = 正中、1 = 贴另一边，
+      // 计算时把文字块自身尺寸从可移动范围里扣掉，所以读数就是眼睛看到的位置。
+      net.minecraft.client.util.Window window =
+            net.client.util.HudMetrics.window(MinecraftClient.getInstance());
+      if (window != null) {
+         float sw = (float)window.getScaledWidth();
+         float sh = (float)window.getScaledHeight();
+         net.minecraft.client.gui.hud.ChatHud chat = MinecraftClient.getInstance().inGameHud.getChatHud();
+         float chatScale = chat == null ? 1f : chat.getChatScale();
+         float scale = net.client.util.HudLayout.clampScale(ClientConfig.chatHudScale);
+         float boxW = net.client.util.HudLayout.chatBoxW(chatScale, scale);
+         float boxH = net.client.util.HudLayout.chatBoxH(chatScale, scale);
+         x = net.client.util.HudLayout.px(ClientConfig.chatPosX, sw, boxW);
+         float anchor = net.client.util.HudLayout.bottom(ClientConfig.chatPosY, sh, boxH);
+         // 转成 chat 局部坐标：anchor 是绝对 Y，外层已经把矩阵移到了 H-48。
+         y = anchor - (sh - 48f);
+      }
       com.mojang.blaze3d.platform.GlStateManager.translate(x, y - lift, z);
+   }
+
+   /**
+    * 1.0.5：聊天栏大小（0.01–2.00）。
+    *
+    * <p>原版 render 里只有一处 {@code GlStateManager.scale(g, g, 1)}（translate 之后、
+    * 逐行绘制之前），在这里把自定义缩放乘进去：缩放以文字块底边为锚点，所以
+    * 变大向上长、变小向上收，位置锚点本身不动。</p>
+    */
+   @Redirect(
+      method = {"render"},
+      at = @At(
+         value = "INVOKE",
+         target = "Lcom/mojang/blaze3d/platform/GlStateManager;scale(FFF)V",
+         ordinal = 0
+      )
+   )
+   private static void client$chatScale(float x, float y, float z) {
+      float s = net.client.util.HudLayout.clampScale(ClientConfig.chatHudScale);
+      com.mojang.blaze3d.platform.GlStateManager.scale(x * s, y * s, z);
    }
 
    /** 聊天栏绘制区间：文字改用 7px / 9px 行高的 CHAT_TEXT。 */
@@ -150,12 +210,15 @@ public abstract class ChatHudMixin {
             continue;
          }
          lines = m + 1;
-         longest = Math.max(longest, this.client.textRenderer.getStringWidth(line.getText().asFormattedString()));
+         // 1.0.4 perf：原文每帧对每行做 asFormattedString() + getStringWidth()，
+         // 一帧最多十几次字符串拼接、几百次字形查询，全程跑在渲染线程上。
+         // 行宽只跟文本内容有关，这里按 ChatHudLine 对象身份缓存，命中时零分配。
+         longest = Math.max(longest, client$lineWidth(line));
       }
 
       float chatScale = this.getChatScale();
       int cap = MathHelper.ceil((float)this.getWidth() / chatScale) + 4;
-      int screen = (int)((float)new net.minecraft.client.util.Window(this.client).getScaledWidth() / chatScale);
+      int screen = (int)((float)net.client.util.HudMetrics.window(this.client).getScaledWidth() / chatScale);
       int targetW = lines <= 0 ? 0 : Math.min(screen - 4, Math.max(cap, longest + 10));
       int targetH = lines * 9;
       float targetA = lines <= 0 ? 0f : (float)Math.min(255, (int)(100.0F * fade) + 20);
@@ -172,15 +235,25 @@ public abstract class ChatHudMixin {
       if (animW < 0.5f || animH < 0.5f || animA < 3f) {
          return;
       }
-      if (DEBUG++ % 200 == 0) {
-         net.client.util.ClientLog.info("ChatTheme: lines=" + lines + " longest=" + longest
-               + " width=" + targetW + " cap=" + cap + " scale=" + chatScale);
-      }
 
       float lift = ClientConfig.chatHeightFix && !focused ? 12f : 0f;
+      float panelX = 2.0F;
+      float panelY = 20.0F;
+      float hudScale = net.client.util.HudLayout.clampScale(ClientConfig.chatHudScale);
+      // 本方法挂在 ChatHud.render 的 HEAD，仍在 InGameHud 那层 translate(0, H-48) 里，
+      // 所以和文字一样用 chat 局部坐标；百分比范围同样扣掉文字块高度。
+      net.minecraft.client.util.Window window =
+            net.client.util.HudMetrics.window(this.client);
+      float sw = (float)window.getScaledWidth();
+      float sh = (float)window.getScaledHeight();
+      float boxW = net.client.util.HudLayout.chatBoxW(chatScale, hudScale);
+      float boxH = net.client.util.HudLayout.chatBoxH(chatScale, hudScale);
+      panelX = net.client.util.HudLayout.px(ClientConfig.chatPosX, sw, boxW);
+      float anchor = net.client.util.HudLayout.bottom(ClientConfig.chatPosY, sh, boxH);
+      panelY = anchor - (sh - 48f);
       com.mojang.blaze3d.platform.GlStateManager.pushMatrix();
-      com.mojang.blaze3d.platform.GlStateManager.translate(2.0F, 20.0F - lift, 0.0F);
-      com.mojang.blaze3d.platform.GlStateManager.scale(chatScale, chatScale, 1.0F);
+      com.mojang.blaze3d.platform.GlStateManager.translate(panelX, panelY - lift, 0.0F);
+      com.mojang.blaze3d.platform.GlStateManager.scale(chatScale * hudScale, chatScale * hudScale, 1.0F);
       // 1.0.3_26：这里从「现代化淡黑面板」换成 Soar 的 HUD 背景样式。
       // animA 最高约 120（100*fade + 20），按它换算淡入淡出系数。
       HudTheme.hudPanel(ClientConfig.chatPanelStyle,
@@ -204,9 +277,7 @@ public abstract class ChatHudMixin {
    )
    private int client$lightChatText(net.minecraft.client.font.TextRenderer font,
          String text, float x, float y, int color) {
-      if (ClientConfig.chatPanelStyle == HudTheme.STYLE_LIGHT) {
-         color = color & 0xFF000000 | 0x001F1F1F;
-      }
+      // 26.12.06_7：浅色面板也保持原色（白字 + 阴影），不再压成深灰。
       return font.drawWithShadow(text, x, y, color);
    }
 
@@ -220,5 +291,38 @@ public abstract class ChatHudMixin {
       if (!ClientConfig.chatVisible) {
          ci.cancel();
       }
+   }
+
+   /** 取某行聊天文本的渲染宽度（带身份缓存，等价于原来的 getStringWidth）。 */
+   private static int client$lineWidth(ChatHudLine line) {
+      if (widthCacheModernFont != ClientConfig.modernFont) {
+         widthCacheModernFont = ClientConfig.modernFont;
+         for (int i = 0; i < WIDTH_CACHE_SIZE; i++) {
+            widthKeys[i] = null;
+         }
+         widthCursor = 0;
+      }
+      int slot = System.identityHashCode(line) & WIDTH_CACHE_MASK;
+      for (int i = 0; i < WIDTH_CACHE_SIZE; i++) {
+         int at = (slot + i) & WIDTH_CACHE_MASK;
+         ChatHudLine key = widthKeys[at];
+         if (key == line) {
+            return widthValues[at];
+         }
+         if (key == null) {
+            int width = MinecraftClient.getInstance().textRenderer
+                  .getStringWidth(line.getText().asFormattedString());
+            widthKeys[at] = line;
+            widthValues[at] = width;
+            return width;
+         }
+      }
+      // 表满：覆盖游标位置（被覆盖的行早已滚出可见区）。
+      int at = widthCursor++ & WIDTH_CACHE_MASK;
+      int width = MinecraftClient.getInstance().textRenderer
+            .getStringWidth(line.getText().asFormattedString());
+      widthKeys[at] = line;
+      widthValues[at] = width;
+      return width;
    }
 }

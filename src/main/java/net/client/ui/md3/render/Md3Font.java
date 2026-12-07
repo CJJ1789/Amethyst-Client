@@ -135,21 +135,33 @@ public final class Md3Font {
 
     /** 把某个字形按给定渲染缩放画到笔位；GUI 下吸附物理像素，世界里用线性放大。 */
     private static void glyph(Md3Canvas canvas, Md3Font font, Glyph g, float rs,
-                              float pen, float yTop, int color) {
+                              float pen, float yTop, int color, boolean shadow) {
         if (canvas.pixelSnap) {
             // GUI 文字对齐到物理像素，避免小数坐标让最近邻采样抖动。
-            float ps = Math.max(1f, canvas.pixelScale);
+            // 这里的 ps 是「一个物理像素等于多少 GUI 单位」的倒数：整页缩放
+            // （uiScale）会再乘一次模型矩阵，所以必须一起算进去，否则缩放后
+            // 吸附到的不是真正的像素边界，字会糊、阴影也会错位。
+            float ps = Math.max(1f, canvas.pixelScale * (canvas.uiScale <= 0f ? 1f : canvas.uiScale));
             float dx = Math.round((pen + g.ox * rs) * ps) / ps;
             float dy = Math.round((yTop + g.oy * rs) * ps) / ps;
+            if (shadow) {
+                // 阴影固定往右下偏一个物理像素：不再对「已经偏移过的笔位」
+                // 重新取整，避免 0.75px 这类小数偏移在不同缩放下被四舍五入
+                // 成 0 或 1 像素，出现「有的字有阴影、有的字没有」。
+                dx += 1f / ps;
+                dy += 1f / ps;
+            }
             float gw = Math.max(1f, Math.round(g.w / font.supersample * rs * ps)) / ps;
             float gh = Math.max(1f, Math.round(g.h / font.supersample * rs * ps)) / ps;
-            canvas.image(font.texture, dx, dy, gw, gh, g.u0, g.v0, g.u1, g.v1, color);
+            canvas.imageImmediate(font.texture, dx, dy, gw, gh, g.u0, g.v0, g.u1, g.v1, color);
         } else {
             // 世界空间文字会被模型视图缩放/旋转，不能按 GUI 像素吸附，
             // 否则每个字母宽高被各自取整，看起来歪斜、发糊。
             GL11.glBindTexture(GL11.GL_TEXTURE_2D, font.texture);
             GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MAG_FILTER, GL11.GL_LINEAR);
-            canvas.image(font.texture, pen + g.ox * rs, yTop + g.oy * rs,
+            float off = shadow ? 1f / Math.max(1f, canvas.pixelScale) : 0f;
+            canvas.imageImmediate(font.texture, pen + g.ox * rs + off,
+                    yTop + g.oy * rs + off,
                     g.w / font.supersample * rs, g.h / font.supersample * rs,
                     g.u0, g.v0, g.u1, g.v1, color);
             GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MAG_FILTER, GL11.GL_NEAREST);
@@ -176,17 +188,25 @@ public final class Md3Font {
     }
 
     public void draw(Md3Canvas canvas, String text, float x, float yTop, int color, float tracking) {
+        draw(canvas, text, x, yTop, color, tracking, false);
+    }
+
+    /** shadow=true 时每个字形整体右移/下移一个物理像素，位置与正文严格对齐。 */
+    public void draw(Md3Canvas canvas, String text, float x, float yTop, int color,
+                     float tracking, boolean shadow) {
         float pen = x;
+        // 字体走 GL_COMBINE 固定管线，先把待刷的顶点批次落盘，避免用错纹理环境。
+        canvas.flush();
         beginAlphaText();
         try {
-            drawRun(canvas, text, pen, yTop, color, tracking);
+            drawRun(canvas, text, pen, yTop, color, tracking, shadow);
         } finally {
             endAlphaText();
         }
     }
 
     private void drawRun(Md3Canvas canvas, String text, float x, float yTop, int color,
-                         float tracking) {
+                         float tracking, boolean shadow) {
         float pen = x;
         for (int i = 0; i < text.length(); i++) {
             char ch = text.charAt(i);
@@ -204,7 +224,7 @@ public final class Md3Font {
                     Glyph fg = fb.glyphs.get(ch);
                     if (fg != null) {
                         float scale = fb.targetSize > 0f ? this.targetSize / fb.targetSize : 1f;
-                        glyph(canvas, fb, fg, fb.renderScale * scale, pen, yTop, color);
+                        glyph(canvas, fb, fg, fb.renderScale * scale, pen, yTop, color, shadow);
                         pen += fg.advance * fb.renderScale * shift(fb, this) + tracking;
                         continue;
                     }
@@ -212,7 +232,7 @@ public final class Md3Font {
                 continue;
             }
             if (g.w > 0) {
-                glyph(canvas, this, g, this.renderScale, pen, yTop, color);
+                glyph(canvas, this, g, this.renderScale, pen, yTop, color, shadow);
             }
             pen += g.advance * this.renderScale + tracking;
         }

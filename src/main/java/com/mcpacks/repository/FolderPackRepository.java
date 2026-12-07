@@ -37,37 +37,35 @@ public class FolderPackRepository {
 
    private static synchronized void reflectEntryClass() {
       if (!reflected) {
-         if (!reflected) {
-            reflected = true;
+         reflected = true;
 
-            try {
-               Class<?> entryClass = Entry.class;
+         try {
+            Class<?> entryClass = Entry.class;
 
-               for (Constructor<?> c : entryClass.getDeclaredConstructors()) {
-                  Class<?>[] params = c.getParameterTypes();
-                  if (params.length == 1 && File.class.isAssignableFrom(params[0])) {
-                     c.setAccessible(true);
-                     entryConstructor = c;
-                     break;
-                  }
-
-                  if (params.length == 2 && File.class.isAssignableFrom(params[1])) {
-                     c.setAccessible(true);
-                     entryConstructor = c;
-                     break;
-                  }
+            for (Constructor<?> c : entryClass.getDeclaredConstructors()) {
+               Class<?>[] params = c.getParameterTypes();
+               if (params.length == 1 && File.class.isAssignableFrom(params[0])) {
+                  c.setAccessible(true);
+                  entryConstructor = c;
+                  break;
                }
 
-               for (Field f : entryClass.getDeclaredFields()) {
-                  if (File.class.isAssignableFrom(f.getType())) {
-                     f.setAccessible(true);
-                     resourcePackFileField = f;
-                     break;
-                  }
+               if (params.length == 2 && File.class.isAssignableFrom(params[1])) {
+                  c.setAccessible(true);
+                  entryConstructor = c;
+                  break;
                }
-            } catch (Exception var6) {
-               var6.printStackTrace();
             }
+
+            for (Field f : entryClass.getDeclaredFields()) {
+               if (File.class.isAssignableFrom(f.getType())) {
+                  f.setAccessible(true);
+                  resourcePackFileField = f;
+                  break;
+               }
+            }
+         } catch (Exception var6) {
+            LOGGER.warn("反射 ResourcePackLoader.Entry 失败", var6);
          }
       }
    }

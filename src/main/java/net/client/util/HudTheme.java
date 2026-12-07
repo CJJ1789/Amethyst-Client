@@ -280,12 +280,29 @@ public final class HudTheme {
       }
    }
 
+   /** 任意颜色的圆角矩形（按键按下的高光等需要自己配色的场景）。 */
+   public static void roundedRect(float x, float y, float w, float h, float radius, int argb) {
+      if (w <= 0f || h <= 0f) {
+         return;
+      }
+      if (!begin()) {
+         return;
+      }
+      try {
+         CANVAS.roundRect(x, y, w, h, radius, argb);
+      } finally {
+         CANVAS.endPreserve();
+      }
+   }
+
    private static boolean begin() {
       MinecraftClient mc = MinecraftClient.getInstance();
       if (mc == null) {
          return false;
       }
-      Window window = new Window(mc);
+      // 1.0.4 perf：HUD 面板每帧会被聊天栏 / 计分板 / 热键栏各调一次，
+      // 统一走 HudMetrics 的时间片缓存，避免每块面板都 new 一个 ScaledResolution。
+      Window window = net.client.util.HudMetrics.window(mc);
       int sw = (int)window.getScaledWidth();
       int sh = (int)window.getScaledHeight();
       if (sw <= 0 || sh <= 0) {

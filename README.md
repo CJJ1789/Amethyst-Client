@@ -2,7 +2,7 @@
 
 ## 运行要求
 - Minecraft：1.8.9
-- 加载器：Legacy Fabric 0.20.1
+- 加载器：Legacy Fabric 0.20.1 与 Legacy Fabric API
 - Java：Java 21 及以上
 
 ## 注意！！！
@@ -10,6 +10,12 @@
 
 ## 介绍
 Amethyst Client 是面向 Minecraft 1.8.9（Legacy Fabric）的客户端增强模组。它在不改动原版玩法逻辑的前提下，提供 Material 3 风格的设置界面、PVP相关渲染与操作优化、多账号管理、高清字体与原版界面清理，并内置回放录制系统与移植版资源包浏览器等功能。
+
+## 源码结构
+- 根目录：主客户端工程，包含 `net.client`、`com.mcpacks`、`com.amethyst.blur` 与内置的 `net.amethystcos`（饰品 / YSM 面板）。
+- `esp-addon/`：独立的 ESP 附属包工程（`net.amethystesp`），有自己的 `settings.gradle`，产物不并入主 jar。
+- `libs/`：构建输入，含 JNA 5.17.0 与裁剪版 YSM；`tools/trim_ysm.py` 用于重新生成裁剪版。
+- 构建：主端 `./gradlew build`；附属包 `cd esp-addon && ../gradlew build`。
 
 ## 快捷键
 | 按键 | 作用
@@ -31,17 +37,20 @@ Amethyst Client 是面向 Minecraft 1.8.9（Legacy Fabric）的客户端增强�
 
 ### 第三方组件
 
-| 项目 | 许可
-| ---- | ----
-| **Soar Client / Legacy-SoarClient v7.1.2**（[主页](https://github.com/Soar-Client/Legacy-SoarClient)） | LGPL-3.0
-| **AppleSkin（苹果皮）**（[主页](https://github.com/squeek502/AppleSkin)） | The Unlicense（公共领域）
-| **FastPacks / McPacks**（[主页](https://modrinth.com/mod/fastpacks)） | MIT
-| **Blur**（[主页](https://github.com/tterrag1098/Blur)） | MIT
-| **OpenCheatBreaker**（[主页](https://github.com/GzSakura1338/OpenCheatBreaker/fork)） | —
-| **Raw Mouse Input（awruff）**（[主页](https://github.com/awruff/RawMouseInput)） | GPL-3.0
-| **JNA**（[主页](https://github.com/java-native-access/jna)） | Apache-2.0 / LGPL-2.1-or-later
-| **Noto Sans / Noto Sans CJK SC**（[主页](https://github.com/notofonts/noto-cjk)） | SIL OFL 1.1
-| **Roboto / Material Icons**（[主页](https://github.com/googlefonts)） | Apache-2.0
+| 项目 
+| ---- 
+| **Soar Client / Legacy-SoarClient v7.1.2**（[主页](https://github.com/Soar-Client/Legacy-SoarClient)）
+| **AppleSkin**（[主页](https://github.com/squeek502/AppleSkin)）
+| **FastPacks / McPacks**（[主页](https://modrinth.com/mod/fastpacks)）
+| **Blur**（[主页](https://github.com/tterrag1098/Blur)）
+| **OpenCheatBreaker**（[主页](https://github.com/GzSakura1338/OpenCheatBreaker)）
+| **Raw Mouse Input（awruff）**（[主页](https://github.com/awruff/RawMouseInput)）
+| **JNA**（[主页](https://github.com/java-native-access/jna)） 
+| **Noto Sans / Noto Sans CJK SC**（[主页](https://github.com/notofonts/noto-cjk)）
+| **Roboto / Material Icons**（[主页](https://github.com/googlefonts)）
+| **YSM-1.8.9**（[主页](http://github.com/Prodee1633/YSM-1.8.9)）
+
+> OpenCheatBreaker 上游未附 LICENSE，未声明开源许可；公开发布前应先取得权利人授权，或以独立实现替换该饰品子系统。
 
 ### 构建期依赖（不随 jar 分发）
 Minecraft 1.8.9、Fabric Loader、Fabric API、Yarn、Fabric Loom、ASM 由游戏、加载器或构建工具链提供，不包含在本项目产物中。

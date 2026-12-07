@@ -2,7 +2,9 @@ package net.amethystcos.mixin;
 
 import net.amethystcos.AmethystSettings;
 import net.amethystcos.CosmeticsAddon;
+import net.amethystcos.CosmeticsConfig;
 import net.amethystcos.CosmeticsScreen;
+import net.amethystcos.YsmModelsScreen;
 import net.client.ClientScreen;
 import net.client.ui.ClientUi;
 import net.minecraft.client.MinecraftClient;
@@ -21,7 +23,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
  *   <li>{@code rowAction(RowBox)} 拦下「打开饰品面板」那一行，换成打开 {@link CosmeticsScreen}。</li>
  * </ul>
  *
- * <p>用 targets 字符串而不是直接引类，编译期只依赖 xstub 的空壳；
+ * <p>目标类用 targets 字符串声明（remap = false），RowBox 直接按客户端类引用；
  * 三个注入都带 require = 0，客户端再改版时最多「分类不出现 / 点了没反应」，不会把启动打死。
  */
 @Mixin(targets = "net.client.ClientScreen", remap = false)
@@ -45,6 +47,20 @@ public class ClientScreenMixin {
         if (box == null || box.kind != 5) {
             return;
         }
+        if (AmethystSettings.isYsmPanelKey(box.key)) {
+            MinecraftClient mc = MinecraftClient.getInstance();
+            if (mc == null) {
+                return;
+            }
+            try {
+                mc.setScreen(new YsmModelsScreen((Screen) (Object) this));
+                ClientUi.click();
+            } catch (Throwable t) {
+                CosmeticsAddon.LOGGER.error("[CheatBreakerCosmetics] failed to open YSM panel", t);
+            }
+            ci.cancel();
+            return;
+        }
         if (!AmethystSettings.isOpenPanelKey(box.key)) {
             return;
         }
@@ -53,6 +69,8 @@ public class ClientScreenMixin {
             return;
         }
         try {
+            // 打开面板 = 要戴饰品了：启用饰品。
+            CosmeticsConfig.enabled = true;
             mc.setScreen(new CosmeticsScreen((Screen) (Object) this));
             ClientUi.click();
         } catch (Throwable t) {

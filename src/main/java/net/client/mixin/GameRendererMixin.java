@@ -3,6 +3,7 @@ package net.client.mixin;
 import com.mojang.blaze3d.platform.GlStateManager;
 import java.nio.FloatBuffer;
 import net.client.ClientConfig;
+import net.client.HudLayoutScreen;
 import net.client.util.AfterimageHandler;
 import net.client.util.FovController;
 import net.client.util.FreelookHandler;
@@ -307,7 +308,8 @@ public class GameRendererMixin {
       if (mc == null || mc.currentScreen == null) {
          return;
       }
-      boolean particles = ClientConfig.uiParticles;
+      // HUD 编辑页要干净的画布：那层星座粒子会一直叠着不走，看起来像粒子成堆。
+      boolean particles = ClientConfig.uiParticles && !(mc.currentScreen instanceof net.client.HudLayoutScreen);
       boolean clicks = ClientConfig.clickEffect;
       if (!particles && !clicks) {
          return;

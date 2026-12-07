@@ -125,6 +125,9 @@ public final class EspScanner {
         buildingBeds = null;
         QUEUE.clear();
         cursor = 0;
+        // 结果已清空，下次重新打开透视时必须立刻扫描；
+        // 否则会沿用旧的 lastComplete，最多白等 RESCAN_MS 才出框。
+        lastComplete = 0L;
     }
 
     private static void startScan(MinecraftClient mc) {

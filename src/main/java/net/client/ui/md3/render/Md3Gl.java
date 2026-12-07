@@ -36,8 +36,9 @@ public final class Md3Gl {
         // 解码时直接按「白字 + L 当透明度」展开，画面和原来逐位一致。
         if (isGrayscale(image)) {
             // 1.0.2_1：图集本来就是「白色笔画 + 单通道透明度」，没必要在显存里存成
-            // RGBA。这里直接按 1 字节/像素的 GL_ALPHA 上传，显存从 4 字节/像素降到 1，
-            // 15 套图集约占 309 MB → 约 77 MB。颜色由绘制时的当前颜色给出
+            // RGBA。这里直接按 1 字节/像素的 GL_ALPHA 上传，显存从 4 字节/像素降到 1。
+            // 按当前 15 张图集的实际尺寸（118,489,088 像素）计算，全加载约 113 MiB；
+            // 若仍按 RGBA 上传则是约 452 MiB。颜色由绘制时的当前颜色给出
             // （Md3Font.draw 里把 RGB 设成 PRIMARY_COLOR，A 用纹理 alpha 调制）。
             ByteBuffer buffer = ByteBuffer.allocateDirect(w * h).order(ByteOrder.nativeOrder());
             buffer.put(grayPixels(image, w, h));

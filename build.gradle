@@ -48,6 +48,7 @@ dependencies {
     minecraft "com.mojang:minecraft:${project.minecraft_version}"
     mappings "net.legacyfabric:yarn:${project.yarn_version}:v2"
     modImplementation "net.fabricmc:fabric-loader:${project.loader_version}"
+    compileOnly files('libs/ysm-2.6.5-fabric+mc1.8.9-trimmed.jar')
     implementation 'org.local:jna-win:5.17.0'
     include 'org.local:jna-win:5.17.0'
 }
@@ -64,6 +65,16 @@ processResources {
 jar {
     exclude 'META-INF/MANIFEST.MF', 'META-INF/*.SF', 'META-INF/*.RSA', 'META-INF/*.DSA'
     duplicatesStrategy = DuplicatesStrategy.EXCLUDE
+    // Yes Steve Model 以嵌套 mod 的形式随客户端一起分发（一个 jar 装完）。
+    // 这里只做原样打包，不改动嵌套 jar 本身；客户端侧的 YSM 面板与渲染适配
+    // 由 net.amethystcos 下的类单独实现。
+    // 需要重新生成裁剪版时：
+    //   python3 tools/trim_ysm.py libs/ysm-2.6.5-fabric+mc1.8.9.jar \
+    //       libs/ysm-2.6.5-fabric+mc1.8.9-trimmed.jar
+    from('libs/ysm-2.6.5-fabric+mc1.8.9-trimmed.jar') {
+        into 'META-INF/jars'
+        rename { 'ysm-2.6.5-fabric+mc1.8.9.jar' }
+    }
 }
 
 tasks.named('remapJar') {

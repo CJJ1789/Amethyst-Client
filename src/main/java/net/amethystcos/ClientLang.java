@@ -5,8 +5,8 @@ import java.lang.reflect.Method;
 /**
  * 读客户端界面语言设置（0 = 中文，1 = 英文）。
  *
- * <p>{@code net.client.ClientConfig#langIndex()} 是客户端自己的静态方法，
- * addon 编译期不依赖客户端 jar，所以走反射；读不到就按中文处理。
+ * <p>{@code net.client.ClientConfig#langIndex()} 是客户端自己的静态方法。本模块已并入
+ * 主 jar，但仍以反射访问，避免在设置界面初始化前提前触发客户端配置类；读不到就按中文处理。
  */
 final class ClientLang {
 

@@ -1,6 +1,8 @@
 package net.amethystcos.mixin;
 
 import net.amethystcos.CosmeticsService;
+import net.amethystcos.YsmBridge;
+import net.amethystcos.YsmModelsScreen;
 import net.minecraft.client.MinecraftClient;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
@@ -17,6 +19,12 @@ public class ClientTickMixin {
 
     @Inject(method = "tick", at = @At("TAIL"))
     private void amethystcos$tick(CallbackInfo ci) {
-        CosmeticsService.tick((MinecraftClient) (Object) this);
+        MinecraftClient client = (MinecraftClient) (Object) this;
+        CosmeticsService.tick(client);
+        // 游戏里按 YSM 键（打开玩家模型界面）时，YSM 只举手，这里负责真正开面板
+        if (YsmBridge.consumeOpenRequest()) {
+            YsmBridge.pushAccent(net.client.ui.ClientTheme.get().colors.primary);
+            client.setScreen(new YsmModelsScreen(client.currentScreen));
+        }
     }
 }

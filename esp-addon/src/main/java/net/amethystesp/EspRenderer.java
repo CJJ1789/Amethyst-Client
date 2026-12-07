@@ -20,6 +20,7 @@ import org.lwjgl.BufferUtils;
 import org.lwjgl.opengl.GL11;
 
 import java.nio.FloatBuffer;
+import java.nio.IntBuffer;
 import java.util.Map;
 
 /**
@@ -38,7 +39,11 @@ public final class EspRenderer {
     /** 床头高度（原版 BedBlock 的碰撞箱就是 0.5625）。 */
     private static final double BED_HEIGHT = 0.5625;
 
-    private static final FloatBuffer COLOR_BUF = BufferUtils.createFloatBuffer(4);
+    // GL_CURRENT_COLOR 的规范要求缓冲区至少 16 个 float（LWJGL 会强制校验），
+    // 只分配 4 个会在任何实体渲染时抛 IllegalArgumentException 并直接崩游戏。
+    private static final FloatBuffer COLOR_BUF = BufferUtils.createFloatBuffer(16);
+    private static final IntBuffer BLEND_SRC_BUF = BufferUtils.createIntBuffer(1);
+    private static final IntBuffer BLEND_DST_BUF = BufferUtils.createIntBuffer(1);
 
     private EspRenderer() {
     }
@@ -72,6 +77,12 @@ public final class EspRenderer {
         boolean prevBlend = GL11.glIsEnabled(GL11.GL_BLEND);
         boolean prevLighting = GL11.glIsEnabled(GL11.GL_LIGHTING);
         float prevLineWidth = GL11.glGetFloat(GL11.GL_LINE_WIDTH);
+        BLEND_SRC_BUF.clear();
+        BLEND_DST_BUF.clear();
+        GL11.glGetInteger(GL11.GL_BLEND_SRC, BLEND_SRC_BUF);
+        GL11.glGetInteger(GL11.GL_BLEND_DST, BLEND_DST_BUF);
+        int prevBlendSrc = BLEND_SRC_BUF.get(0);
+        int prevBlendDst = BLEND_DST_BUF.get(0);
         COLOR_BUF.clear();
         GL11.glGetFloat(GL11.GL_CURRENT_COLOR, COLOR_BUF);
 
@@ -119,6 +130,7 @@ public final class EspRenderer {
             } else {
                 GL11.glDisable(GL11.GL_BLEND);
             }
+            GL11.glBlendFunc(prevBlendSrc, prevBlendDst);
             setEnabled(GL11.GL_LIGHTING, prevLighting);
         }
     }
@@ -312,10 +324,6 @@ public final class EspRenderer {
             }
         }
         drawBox(cube(pos), argb, EspConfig.fillAlpha);
-    }
-
-    private static void drawBox(BlockPos pos, int argb, float fillAlpha) {
-        drawBox(cube(pos), argb, fillAlpha);
     }
 
     private static void drawBox(Box box, int argb, float fillAlpha) {

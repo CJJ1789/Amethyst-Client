@@ -5,6 +5,9 @@ import net.client.ui.UiScale;
 import net.client.ui.md3.theme.Md3Colors;
 import net.client.ui.md3.theme.Md3Type;
 import com.mojang.blaze3d.platform.GlStateManager;
+import net.minecraft.client.render.BufferBuilder;
+import net.minecraft.client.render.Tessellator;
+import net.minecraft.client.render.VertexFormats;
 import org.lwjgl.BufferUtils;
 import org.lwjgl.opengl.Display;
 import org.lwjgl.opengl.GL11;
@@ -52,6 +55,70 @@ public final class Md3Canvas {
     /** 1.0.3：UI 渐变靠顶点色插值，进入画布前必须把 ShadeModel 归位。 */
     private int prevShade;
 
+    /* 1.0.4 perf：相邻且状态相同的四边形合并进一个 Tessellator 缓冲，只在纹理
+     * 状态切换、矩阵/裁剪变化、或调用方改用固定管线时才真正提交一次。
+     * HUD 面板（聊天栏 / 计分板 / 热键栏）的投影和底板因此从「每个矩形一次
+     * glBegin/glEnd」变成「每种状态一两次 draw」，在 GLES 转译层（Krypton / gl4es）
+     * 上省下大量驱动调用。合并只发生在相邻且状态完全一致的四边形上，顺序、
+     * 坐标、UV、逐顶点颜色都不变，所以画面与改动前一致。 */
+    /* 用画布自带的 Tessellator，而不是全局单例：全局 BufferBuilder 同时被
+     * 原版文字 / 物品 / DrawableHelper 使用，如果我们在画布会话里留着一批
+     * 未提交的顶点、而中途有人调用 begin()，1.8.9 会直接抛
+     * 「Already building!」。独立实例既避免这个冲突，也让提交时机完全可控。 */
+    private static final Tessellator BATCH_TESS = new Tessellator(1048576);
+    /** 0 = 无待刷批次，1 = 无纹理纯色，2 = 有纹理。 */
+    private int batchMode;
+    private int batchTexture = -1;
+
+    /** 提交尚未落盘的四边形；顺带把颜色缓存置脏（Tessellator 会改 GL 当前色）。 */
+    private void flushBatch() {
+        if (batchMode == 0) {
+            return;
+        }
+        int mode = batchMode;
+        int texture = batchTexture;
+        batchMode = 0;
+        batchTexture = -1;
+
+        if (mode == 1) {
+            // 纯色批次不能带任何纹理采样：这里用原始 GL 调用强制关纹理，
+            // 再用 GlStateManager 同步一次缓存（外部代码有过裸 glEnable，
+            // 两者可能不一致）。
+            GL11.glDisable(GL11.GL_TEXTURE_2D);
+            GlStateManager.disableTexture();
+        } else {
+            GL11.glEnable(GL11.GL_TEXTURE_2D);
+            GlStateManager.enableTexture();
+            // 先绑 0 让 GlStateManager 的绑定缓存作废，再绑回批次用的纹理，
+            // 这样即使中途有外部 bindTexture 也不会画到错的贴图。
+            GlStateManager.bindTexture(0);
+            GlStateManager.bindTexture(texture);
+        }
+
+        BATCH_TESS.draw();
+        currentColor = 0x7FFFFFFF;
+
+        // 提交后把实际状态对齐回画布记录的状态，后续固定管线图元
+        // （字体 / 渐变 / 圆角扇）以及后续批次都依赖这份状态。
+        if (textureOn) {
+            GL11.glEnable(GL11.GL_TEXTURE_2D);
+            GlStateManager.enableTexture();
+            if (boundTexture > 0) {
+                GlStateManager.bindTexture(0);
+                GlStateManager.bindTexture(boundTexture);
+            }
+        } else {
+            GL11.glDisable(GL11.GL_TEXTURE_2D);
+            GlStateManager.disableTexture();
+        }
+        GlStateManager.shadeModel(GL11.GL_SMOOTH);
+    }
+
+    /** 调用方要切固定管线 / 改纹理环境前先落盘。 */
+    public void flush() {
+        flushBatch();
+    }
+
     public void begin(int width, int height) {
         beginState(width, height, true, true);
     }
@@ -74,6 +141,8 @@ public final class Md3Canvas {
     }
 
     private void beginState(int width, int height, boolean guiMatrix, boolean applyUiScale) {
+        // 上一轮如果没走到 end()（异常 / 提前 return），残留的批次先落盘。
+        flushBatch();
         this.width = width;
         this.height = height;
         this.pixelScale = width > 0 ? Display.getWidth() / (float) width : 1f;
@@ -159,6 +228,7 @@ public final class Md3Canvas {
 
     private void endState(boolean guiMatrix) {
         if (!active) return;
+        flushBatch();
         active = false;
         while (!clips.isEmpty()) popClip();
         GL11.glDisable(GL11.GL_SCISSOR_TEST);
@@ -210,6 +280,7 @@ public final class Md3Canvas {
      * resource-pack icon) so subsequent MD3 primitives rebind correctly.
      */
     public void invalidateState() {
+        flushBatch();
         boundTexture = -1;
         currentColor = 0xFFFFFFFF;
         textureOn = GL11.glIsEnabled(GL11.GL_TEXTURE_2D);
@@ -226,6 +297,8 @@ public final class Md3Canvas {
     private void texture(int id) {
         if (id <= 0) {
             if (textureOn) {
+                // 有待刷的纹理批次、或纯色批次不能跨纹理状态：先提交。
+                flushBatch();
                 GlStateManager.disableTexture();
                 textureOn = false;
                 boundTexture = -1;
@@ -233,18 +306,22 @@ public final class Md3Canvas {
             return;
         }
         if (!textureOn) {
+            flushBatch();
             GlStateManager.enableTexture();
             textureOn = true;
             boundTexture = -1;
         }
         if (id != boundTexture) {
+            flushBatch();
             GlStateManager.bindTexture(id);
             boundTexture = id;
         }
     }
 
+    /** 固定管线四边形：给文字 / 渐变这类需要 glTexEnv 的路径用，先落盘再画。 */
     private void quad(float x0, float y0, float x1, float y1,
                       float u0, float v0, float u1, float v1) {
+        flushBatch();
         GL11.glBegin(GL11.GL_QUADS);
         GL11.glTexCoord2f(u0, v0);
         GL11.glVertex2f(x0, y0);
@@ -265,16 +342,52 @@ public final class Md3Canvas {
         if (w <= 0f || h <= 0f || Md3Colors.a(argb) == 0) return;
         texture(0);
         color(argb);
-        GL11.glBegin(GL11.GL_QUADS);
-        GL11.glVertex2f(x, y);
-        GL11.glVertex2f(x + w, y);
-        GL11.glVertex2f(x + w, y + h);
-        GL11.glVertex2f(x, y + h);
-        GL11.glEnd();
+        if (batchMode != 1) {
+            BufferBuilder builder = BATCH_TESS.getBuffer();
+            builder.begin(GL11.GL_QUADS, VertexFormats.POSITION_COLOR);
+            batchMode = 1;
+            batchTexture = -1;
+        }
+        BufferBuilder builder = BATCH_TESS.getBuffer();
+        float a = Md3Colors.a(argb) / 255f;
+        float r = Md3Colors.r(argb) / 255f;
+        float g = Md3Colors.g(argb) / 255f;
+        float b = Md3Colors.b(argb) / 255f;
+        builder.vertex(x, y, 0.0).color(r, g, b, a).next();
+        builder.vertex(x + w, y, 0.0).color(r, g, b, a).next();
+        builder.vertex(x + w, y + h, 0.0).color(r, g, b, a).next();
+        builder.vertex(x, y + h, 0.0).color(r, g, b, a).next();
     }
 
     public void image(int textureId, float x, float y, float w, float h,
                       float u0, float v0, float u1, float v1, int argb) {
+        if (w <= 0f || h <= 0f || Md3Colors.a(argb) == 0) return;
+        texture(textureId);
+        color(argb);
+        if (batchMode != 2 || batchTexture != textureId) {
+            BufferBuilder builder = BATCH_TESS.getBuffer();
+            builder.begin(GL11.GL_QUADS, VertexFormats.POSITION_TEXTURE_COLOR);
+            batchMode = 2;
+            batchTexture = textureId;
+        }
+        BufferBuilder builder = BATCH_TESS.getBuffer();
+        float a = Md3Colors.a(argb) / 255f;
+        float r = Md3Colors.r(argb) / 255f;
+        float g = Md3Colors.g(argb) / 255f;
+        float b = Md3Colors.b(argb) / 255f;
+        builder.vertex(x, y, 0.0).texture(u0, v0).color(r, g, b, a).next();
+        builder.vertex(x + w, y, 0.0).texture(u1, v0).color(r, g, b, a).next();
+        builder.vertex(x + w, y + h, 0.0).texture(u1, v1).color(r, g, b, a).next();
+        builder.vertex(x, y + h, 0.0).texture(u0, v1).color(r, g, b, a).next();
+    }
+
+    /**
+     * 走固定管线的纹理四边形：字体图集在 {@code Md3Font} 里用 GL_COMBINE
+     * （RGB 取 PRIMARY_COLOR，alpha 取纹理 × 颜色）渲染，这条路径依赖当前 glColor，
+     * 不能塞进顶点色批次，因此单独保留。先 flush 再画，顺序仍然正确。
+     */
+    public void imageImmediate(int textureId, float x, float y, float w, float h,
+                               float u0, float v0, float u1, float v1, int argb) {
         if (w <= 0f || h <= 0f || Md3Colors.a(argb) == 0) return;
         texture(textureId);
         color(argb);
@@ -336,6 +449,7 @@ public final class Md3Canvas {
                             float cx, float cy, float rad,
                             float from, float to) {
         int seg = 8;
+        flushBatch();
         GL11.glBegin(GL11.GL_TRIANGLE_FAN);
         GL11.glTexCoord2f(u0 + (cx - x) / w * (u1 - u0), v0 + (cy - y) / h * (v1 - v0));
         GL11.glVertex2f(cx, cy);
@@ -468,6 +582,7 @@ public final class Md3Canvas {
     /** 一条带渐变的四边形；纹理已由调用方绑定。 */
     private void gradQuad(float x0, float y0, float x1, float y1,
                           float u0, float v0, float u1, float v1) {
+        flushBatch();
         GL11.glBegin(GL11.GL_QUADS);
         gradVertex(x0, y0, u0, v0);
         gradVertex(x1, y0, u1, v0);
@@ -563,22 +678,27 @@ public final class Md3Canvas {
     }
 
     public void pushMatrix() {
+        flushBatch();
         GlStateManager.pushMatrix();
     }
 
     public void popMatrix() {
+        flushBatch();
         GlStateManager.popMatrix();
     }
 
     public void scale(float factor) {
+        flushBatch();
         GlStateManager.scale(factor, factor, 1f);
     }
 
     public void translate(float x, float y) {
+        flushBatch();
         GlStateManager.translate(x, y, 0f);
     }
 
     public void rotate(float degrees) {
+        flushBatch();
         GlStateManager.rotate(degrees, 0f, 0f, 1f);
     }
 
@@ -587,10 +707,9 @@ public final class Md3Canvas {
     /* ------------------------------------------------------------------ */
 
     public float text(String text, float x, float yTop, Md3Type type, int color) {
-        // 1.0.3_30：亮色页面使用白字，保留原透明度；配合常开的字体阴影保证可读性。
-        if (ClientConfig.lightTheme) {
-            color = (color & 0xFF000000) | 0xFFFFFF;
-        }
+        // 26.12.06_6：删掉「亮色页面把字体颜色改成白色」的机制。
+        // 文字颜色现在完全由色板决定；亮色主题在 ClientTheme 里把 on* 文字色保持成
+        // 暗色主题那一套（见 buildScheme），所以两套主题下字体颜色一致，不再闪黑/发灰。
         return Md3Fonts.draw(this, text, x, yTop, type, color);
     }
 
@@ -611,6 +730,7 @@ public final class Md3Canvas {
     /* ------------------------------------------------------------------ */
 
     public void pushClip(float x, float y, float w, float h) {
+        flushBatch();
         int nx = (int) Math.floor(x);
         int ny = (int) Math.floor(y);
         int nr = (int) Math.ceil(x + w);
@@ -630,6 +750,7 @@ public final class Md3Canvas {
 
     public void popClip() {
         if (clips.isEmpty()) return;
+        flushBatch();
         clips.pop();
         if (clips.isEmpty()) {
             GL11.glDisable(GL11.GL_SCISSOR_TEST);
@@ -640,6 +761,7 @@ public final class Md3Canvas {
     }
 
     private void applyScissor(int x, int y, int w, int h) {
+        flushBatch();
         if (w <= 0 || h <= 0) {
             GL11.glEnable(GL11.GL_SCISSOR_TEST);
             GL11.glScissor(0, 0, 0, 0);

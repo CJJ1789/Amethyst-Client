@@ -62,6 +62,11 @@ public final class AppleSkinOverlay {
       if (mc.player == null) {
          return;
       }
+      // 26.12.06_7：苹果皮并进热键栏分类后，饥饿条被隐藏时它也必须一起消失，
+      // 不然原版饥饿条没了、身上的饱和度/预览图标还挂在同一行。
+      if (!ClientConfig.appleSkin || !ClientConfig.statusFood) {
+         return;
+      }
 
       HungerManager hunger = mc.player.getHungerManager();
       int right = (int)window.getScaledWidth() / 2 + 91;

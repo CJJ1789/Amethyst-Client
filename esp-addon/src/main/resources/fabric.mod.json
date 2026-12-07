@@ -24,6 +24,6 @@
     "java": ">=21",
     "fabricloader": ">=0.14.0",
     "minecraft": "1.8.9",
-    "client": ">=26.12.02"
+    "client": ">=26.12.08"
   }
 }

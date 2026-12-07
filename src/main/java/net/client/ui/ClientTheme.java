@@ -83,6 +83,14 @@ public final class ClientTheme {
 
    private static Md3ColorScheme buildScheme(boolean light, int color, boolean gradient, int preset) {
       Md3ColorScheme scheme = light ? Md3ColorScheme.light() : Md3ColorScheme.dark();
+      if (light) {
+         // 26.12.06_6：亮色页面不再把文字变黑。文字色沿用暗色主题那一套（浅色字），
+         // 靠一直开着的字体阴影保证在浅底上的可读性；只有面板/底材真的换亮。
+         Md3ColorScheme ink = Md3ColorScheme.dark();
+         scheme.onSurface = ink.onSurface;
+         scheme.onSurfaceVariant = ink.onSurfaceVariant;
+         scheme.onBackground = ink.onBackground;
+      }
       if (gradient) {
          SoarAccents.Accent accent = SoarAccents.get(preset);
          applySeed(scheme, light, accent.color1, accent.color2, true);

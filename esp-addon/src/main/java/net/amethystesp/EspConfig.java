@@ -285,7 +285,10 @@ public final class EspConfig {
             return def;
         }
         try {
-            return Float.parseFloat(value.trim());
+            float parsed = Float.parseFloat(value.trim());
+            // 手写配置可能写出 NaN/Infinity；直接 clamp 不会把它们拦下来，
+            // 传到 glColor4f / 距离计算里会污染整帧渲染。
+            return Float.isNaN(parsed) || Float.isInfinite(parsed) ? def : parsed;
         } catch (NumberFormatException e) {
             return def;
         }

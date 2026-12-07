@@ -71,6 +71,12 @@ public final class SettingsValues {
          case SettingsSpec.CLICK_EFFECT: return ClientConfig.clickEffect;
          case SettingsSpec.HOTBAR_ON: return ClientConfig.modernHotbar;
          case SettingsSpec.HOTBAR_SMOOTH: return ClientConfig.hotbarSmooth;
+         case SettingsSpec.STATUS_ON: return !ClientConfig.statusBarsOn;
+         case SettingsSpec.STATUS_ARMOR: return !ClientConfig.statusArmor;
+         case SettingsSpec.STATUS_EXP: return !ClientConfig.statusExp;
+         case SettingsSpec.STATUS_HEALTH: return !ClientConfig.statusHealth;
+         case SettingsSpec.STATUS_FOOD: return !ClientConfig.statusFood;
+         case SettingsSpec.STATUS_AIR: return !ClientConfig.statusAir;
          case SettingsSpec.CHAT_HEIGHT_FIX: return ClientConfig.chatHeightFix;
          case SettingsSpec.HL_ANIM: return ClientConfig.hlAnim;
          case SettingsSpec.INV_ANIM: return ClientConfig.invAnimation;
@@ -81,6 +87,18 @@ public final class SettingsValues {
          case SettingsSpec.OLD_ARMOR: return ClientConfig.oldArmor;
          case SettingsSpec.OLD_PUSH: return ClientConfig.oldPush;
          case SettingsSpec.HL_DEPTH: return ClientConfig.hlDepth;
+         case SettingsSpec.POTION_HUD: return ClientConfig.potionHud;
+         case SettingsSpec.COMBO_HUD: return ClientConfig.comboHud;
+         case SettingsSpec.CPS_HUD: return ClientConfig.cpsHud;
+         case SettingsSpec.COMPASS_HUD: return ClientConfig.compassHud;
+         case SettingsSpec.KEYS_HUD: return ClientConfig.keysHud;
+         case SettingsSpec.ARMOR_HUD: return ClientConfig.armorHud;
+         case SettingsSpec.FPS_HUD: return ClientConfig.fpsHud;
+         case SettingsSpec.FPS_SPOOF: return ClientConfig.fpsSpoof;
+         case SettingsSpec.FPS_DUAL: return ClientConfig.fpsDual;
+         case SettingsSpec.COMBO_COLON: return ClientConfig.comboColon;
+         case SettingsSpec.CPS_COLON: return ClientConfig.cpsColon;
+         case SettingsSpec.FPS_COLON: return ClientConfig.fpsColon;
          default: return false;
       }
    }
@@ -146,6 +164,12 @@ public final class SettingsValues {
          case SettingsSpec.CLICK_EFFECT: ClientConfig.clickEffect = !ClientConfig.clickEffect; break;
          case SettingsSpec.HOTBAR_ON: ClientConfig.modernHotbar = !ClientConfig.modernHotbar; break;
          case SettingsSpec.HOTBAR_SMOOTH: ClientConfig.hotbarSmooth = !ClientConfig.hotbarSmooth; break;
+         case SettingsSpec.STATUS_ON: ClientConfig.statusBarsOn = !ClientConfig.statusBarsOn; break;
+         case SettingsSpec.STATUS_ARMOR: ClientConfig.statusArmor = !ClientConfig.statusArmor; break;
+         case SettingsSpec.STATUS_EXP: ClientConfig.statusExp = !ClientConfig.statusExp; break;
+         case SettingsSpec.STATUS_HEALTH: ClientConfig.statusHealth = !ClientConfig.statusHealth; break;
+         case SettingsSpec.STATUS_FOOD: ClientConfig.statusFood = !ClientConfig.statusFood; break;
+         case SettingsSpec.STATUS_AIR: ClientConfig.statusAir = !ClientConfig.statusAir; break;
          case SettingsSpec.CHAT_HEIGHT_FIX: ClientConfig.chatHeightFix = !ClientConfig.chatHeightFix; break;
          case SettingsSpec.HL_ANIM: ClientConfig.hlAnim = !ClientConfig.hlAnim; break;
          case SettingsSpec.INV_ANIM: ClientConfig.invAnimation = !ClientConfig.invAnimation; break;
@@ -156,6 +180,18 @@ public final class SettingsValues {
          case SettingsSpec.OLD_ARMOR: ClientConfig.oldArmor = !ClientConfig.oldArmor; break;
          case SettingsSpec.OLD_PUSH: ClientConfig.oldPush = !ClientConfig.oldPush; break;
          case SettingsSpec.HL_DEPTH: ClientConfig.hlDepth = !ClientConfig.hlDepth; break;
+         case SettingsSpec.POTION_HUD: ClientConfig.potionHud = !ClientConfig.potionHud; break;
+         case SettingsSpec.COMBO_HUD: ClientConfig.comboHud = !ClientConfig.comboHud; break;
+         case SettingsSpec.CPS_HUD: ClientConfig.cpsHud = !ClientConfig.cpsHud; break;
+         case SettingsSpec.COMPASS_HUD: ClientConfig.compassHud = !ClientConfig.compassHud; break;
+         case SettingsSpec.KEYS_HUD: ClientConfig.keysHud = !ClientConfig.keysHud; break;
+         case SettingsSpec.ARMOR_HUD: ClientConfig.armorHud = !ClientConfig.armorHud; break;
+         case SettingsSpec.FPS_HUD: ClientConfig.fpsHud = !ClientConfig.fpsHud; break;
+         case SettingsSpec.FPS_SPOOF: ClientConfig.fpsSpoof = !ClientConfig.fpsSpoof; break;
+         case SettingsSpec.FPS_DUAL: ClientConfig.fpsDual = !ClientConfig.fpsDual; break;
+         case SettingsSpec.COMBO_COLON: ClientConfig.comboColon = !ClientConfig.comboColon; break;
+         case SettingsSpec.CPS_COLON: ClientConfig.cpsColon = !ClientConfig.cpsColon; break;
+         case SettingsSpec.FPS_COLON: ClientConfig.fpsColon = !ClientConfig.fpsColon; break;
          default: break;
       }
    }
@@ -192,6 +228,16 @@ public final class SettingsValues {
          case SettingsSpec.AF_LIFE: return ClientConfig.afterimageLife + " ms";
          case SettingsSpec.AF_STR: return String.format(java.util.Locale.US, "%.2fx", ClientConfig.afterimageStrength);
          case SettingsSpec.AF_LAYERS: return Integer.toString(ClientConfig.afterimageLayers);
+         case SettingsSpec.CHAT_HUD_SCALE: return String.format(java.util.Locale.US, "%.2fx", ClientConfig.chatHudScale);
+         case SettingsSpec.SCORE_HUD_SCALE: return String.format(java.util.Locale.US, "%.2fx", ClientConfig.scoreHudScale);
+         case SettingsSpec.POTION_HUD_SCALE: return String.format(java.util.Locale.US, "%.2fx", ClientConfig.potionHudScale);
+         case SettingsSpec.COMBO_SIZE: return String.format(java.util.Locale.US, "%.2fx", ClientConfig.comboHudScale);
+         case SettingsSpec.CPS_SIZE: return String.format(java.util.Locale.US, "%.2fx", ClientConfig.cpsHudScale);
+         case SettingsSpec.COMPASS_SIZE: return String.format(java.util.Locale.US, "%.2fx", ClientConfig.compassHudScale);
+         case SettingsSpec.KEYS_SIZE: return String.format(java.util.Locale.US, "%.2fx", ClientConfig.keysHudScale);
+         case SettingsSpec.ARMOR_SIZE: return String.format(java.util.Locale.US, "%.2fx", ClientConfig.armorHudScale);
+         case SettingsSpec.FPS_SIZE: return String.format(java.util.Locale.US, "%.2fx", ClientConfig.fpsHudScale);
+         case SettingsSpec.FPS_SPOOF_MULT: return spoofText(ClientConfig.fpsSpoofMult);
          case SettingsSpec.FIRE_HEIGHT: return ClientConfig.fireHeight + "%";
          case SettingsSpec.HAND_FWD: return handText(ClientConfig.handForward);
          case SettingsSpec.HAND_RIGHT: return handText(ClientConfig.handRight);
@@ -208,6 +254,11 @@ public final class SettingsValues {
          case SettingsSpec.BLOOD_MULT: return Integer.toString(ClientConfig.bloodMultiplier);
          default: return "";
       }
+   }
+
+   /** 伪装倍率：1.00x 是原样，其余显示两位小数。 */
+   public static String spoofText(float v) {
+      return String.format(java.util.Locale.US, "%.2fx", v);
    }
 
    public static String handText(float v) {
@@ -239,6 +290,11 @@ public final class SettingsValues {
          case SettingsSpec.HL_WIDTH: return 1f;
          case SettingsSpec.BREAD_SPACING: return 0.1f;
          case SettingsSpec.BLOOD_MULT: return 1f;
+         case SettingsSpec.CHAT_HUD_SCALE: case SettingsSpec.SCORE_HUD_SCALE: case SettingsSpec.POTION_HUD_SCALE: return 0.01f;
+         case SettingsSpec.COMBO_SIZE: case SettingsSpec.CPS_SIZE:
+         case SettingsSpec.COMPASS_SIZE: case SettingsSpec.KEYS_SIZE: return 0.01f;
+         case SettingsSpec.ARMOR_SIZE: case SettingsSpec.FPS_SIZE: return 0.01f;
+         case SettingsSpec.FPS_SPOOF_MULT: return 0.5f;
          default: return 0f;
       }
    }
@@ -268,6 +324,11 @@ public final class SettingsValues {
          case SettingsSpec.HL_WIDTH: return 10f;
          case SettingsSpec.BREAD_SPACING: return 8f;
          case SettingsSpec.BLOOD_MULT: return 10f;
+         case SettingsSpec.CHAT_HUD_SCALE: case SettingsSpec.SCORE_HUD_SCALE: case SettingsSpec.POTION_HUD_SCALE: return 2f;
+         case SettingsSpec.COMBO_SIZE: case SettingsSpec.CPS_SIZE:
+         case SettingsSpec.COMPASS_SIZE: case SettingsSpec.KEYS_SIZE: return 2f;
+         case SettingsSpec.ARMOR_SIZE: case SettingsSpec.FPS_SIZE: return 2f;
+         case SettingsSpec.FPS_SPOOF_MULT: return 10f;
          default: return 1f;
       }
    }
@@ -290,6 +351,11 @@ public final class SettingsValues {
          case SettingsSpec.HL_WIDTH: return 0.1f;
          case SettingsSpec.BREAD_SPACING: return 0.1f;
          case SettingsSpec.BLOOD_MULT: return 1f;
+         case SettingsSpec.COMBO_SIZE: case SettingsSpec.CPS_SIZE:
+         case SettingsSpec.COMPASS_SIZE: case SettingsSpec.KEYS_SIZE: return 0.01f;
+         case SettingsSpec.CHAT_HUD_SCALE: case SettingsSpec.SCORE_HUD_SCALE: case SettingsSpec.POTION_HUD_SCALE: return 0.01f;
+         case SettingsSpec.ARMOR_SIZE: case SettingsSpec.FPS_SIZE: return 0.01f;
+         case SettingsSpec.FPS_SPOOF_MULT: return 0.01f;
          default: return 1f;
       }
    }
@@ -328,6 +394,16 @@ public final class SettingsValues {
          case SettingsSpec.HL_WIDTH: return ClientConfig.hlWidth;
          case SettingsSpec.BREAD_SPACING: return ClientConfig.breadcrumbSpacing;
          case SettingsSpec.BLOOD_MULT: return (float)ClientConfig.bloodMultiplier;
+         case SettingsSpec.CHAT_HUD_SCALE: return ClientConfig.chatHudScale;
+         case SettingsSpec.SCORE_HUD_SCALE: return ClientConfig.scoreHudScale;
+         case SettingsSpec.POTION_HUD_SCALE: return ClientConfig.potionHudScale;
+         case SettingsSpec.COMBO_SIZE: return ClientConfig.comboHudScale;
+         case SettingsSpec.CPS_SIZE: return ClientConfig.cpsHudScale;
+         case SettingsSpec.COMPASS_SIZE: return ClientConfig.compassHudScale;
+         case SettingsSpec.KEYS_SIZE: return ClientConfig.keysHudScale;
+         case SettingsSpec.ARMOR_SIZE: return ClientConfig.armorHudScale;
+         case SettingsSpec.FPS_SIZE: return ClientConfig.fpsHudScale;
+         case SettingsSpec.FPS_SPOOF_MULT: return ClientConfig.fpsSpoofMult;
          default: return 0f;
       }
    }
@@ -367,6 +443,16 @@ public final class SettingsValues {
          case SettingsSpec.HL_WIDTH: ClientConfig.hlWidth = clampF(v, 1f, 10f); break;
          case SettingsSpec.BREAD_SPACING: ClientConfig.breadcrumbSpacing = clampF(v, 0.1f, 8f); break;
          case SettingsSpec.BLOOD_MULT: ClientConfig.bloodMultiplier = (int)clampF(v, 1f, 10f); break;
+         case SettingsSpec.CHAT_HUD_SCALE: ClientConfig.chatHudScale = clampF(v, 0.01f, 2f); break;
+         case SettingsSpec.SCORE_HUD_SCALE: ClientConfig.scoreHudScale = clampF(v, 0.01f, 2f); break;
+         case SettingsSpec.POTION_HUD_SCALE: ClientConfig.potionHudScale = clampF(v, 0.01f, 2f); break;
+         case SettingsSpec.COMBO_SIZE: ClientConfig.comboHudScale = clampF(v, 0.01f, 2f); break;
+         case SettingsSpec.CPS_SIZE: ClientConfig.cpsHudScale = clampF(v, 0.01f, 2f); break;
+         case SettingsSpec.COMPASS_SIZE: ClientConfig.compassHudScale = clampF(v, 0.01f, 2f); break;
+         case SettingsSpec.KEYS_SIZE: ClientConfig.keysHudScale = clampF(v, 0.01f, 2f); break;
+         case SettingsSpec.ARMOR_SIZE: ClientConfig.armorHudScale = clampF(v, 0.01f, 2f); break;
+         case SettingsSpec.FPS_SIZE: ClientConfig.fpsHudScale = clampF(v, 0.01f, 2f); break;
+         case SettingsSpec.FPS_SPOOF_MULT: ClientConfig.fpsSpoofMult = clampF(v, 0.5f, 10f); break;
          default: break;
       }
    }
@@ -402,6 +488,13 @@ public final class SettingsValues {
          case SettingsSpec.THEME_COLOR: return ClientConfig.themeColor;
          case SettingsSpec.BREAD_COLOR: return ClientConfig.breadcrumbColor;
          case SettingsSpec.JUMP_COLOR: return ClientConfig.jumpCircleColor;
+         case SettingsSpec.POTION_BG: return ClientConfig.potionBgColor;
+         case SettingsSpec.COMBO_BG: return ClientConfig.comboBgColor;
+         case SettingsSpec.CPS_BG: return ClientConfig.cpsBgColor;
+         case SettingsSpec.COMPASS_BG: return ClientConfig.compassBgColor;
+         case SettingsSpec.KEYS_BG: return ClientConfig.keysBgColor;
+         case SettingsSpec.ARMOR_BG: return ClientConfig.armorBgColor;
+         case SettingsSpec.FPS_BG: return ClientConfig.fpsBgColor;
          case SettingsSpec.GRADIENT_START: return com.amethyst.blur.Blur.gradientStartValue(false);
          case SettingsSpec.GRADIENT_END: return com.amethyst.blur.Blur.gradientStartValue(true);
          default: return -16777216;
@@ -424,6 +517,13 @@ public final class SettingsValues {
          case SettingsSpec.THEME_COLOR: ClientConfig.themeColor = 0xFF000000 | (argb & 0x00FFFFFF); break;
          case SettingsSpec.BREAD_COLOR: ClientConfig.breadcrumbColor = argb; break;
          case SettingsSpec.JUMP_COLOR: ClientConfig.jumpCircleColor = 0xFF000000 | (argb & 0x00FFFFFF); break;
+         case SettingsSpec.POTION_BG: ClientConfig.potionBgColor = argb; break;
+         case SettingsSpec.COMBO_BG: ClientConfig.comboBgColor = argb; break;
+         case SettingsSpec.CPS_BG: ClientConfig.cpsBgColor = argb; break;
+         case SettingsSpec.COMPASS_BG: ClientConfig.compassBgColor = argb; break;
+         case SettingsSpec.KEYS_BG: ClientConfig.keysBgColor = argb; break;
+         case SettingsSpec.ARMOR_BG: ClientConfig.armorBgColor = argb; break;
+         case SettingsSpec.FPS_BG: ClientConfig.fpsBgColor = argb; break;
          case SettingsSpec.GRADIENT_START: com.amethyst.blur.Blur.setGradientColor(false, argb); break;
          case SettingsSpec.GRADIENT_END: com.amethyst.blur.Blur.setGradientColor(true, argb); break;
          default: break;
@@ -442,6 +542,17 @@ public final class SettingsValues {
          case SettingsSpec.CHAT_THEME: return SettingsSpec.PANEL_STYLE_NAMES;
          case SettingsSpec.SCORE_THEME: return SettingsSpec.PANEL_STYLE_NAMES;
          case SettingsSpec.HOTBAR_THEME: return SettingsSpec.PANEL_STYLE_NAMES;
+         case SettingsSpec.POTION_THEME: return SettingsSpec.PANEL_STYLE_NAMES;
+         case SettingsSpec.COMBO_FORMAT: return SettingsSpec.COMBO_FORMAT_NAMES;
+         case SettingsSpec.COMBO_STYLE: return SettingsSpec.PANEL_STYLE_NAMES;
+         case SettingsSpec.CPS_MODE: return SettingsSpec.CPS_SIDE_NAMES;
+         case SettingsSpec.CPS_FORMAT: return SettingsSpec.CPS_FORMAT_NAMES;
+         case SettingsSpec.CPS_STYLE: return SettingsSpec.PANEL_STYLE_NAMES;
+         case SettingsSpec.COMPASS_STYLE: return SettingsSpec.PANEL_STYLE_NAMES;
+         case SettingsSpec.KEYS_STYLE: return SettingsSpec.PANEL_STYLE_NAMES;
+         case SettingsSpec.ARMOR_STYLE: return SettingsSpec.PANEL_STYLE_NAMES;
+         case SettingsSpec.FPS_FORMAT: return SettingsSpec.FPS_FORMAT_NAMES;
+         case SettingsSpec.FPS_STYLE: return SettingsSpec.PANEL_STYLE_NAMES;
          default: return null;
       }
    }
@@ -481,6 +592,17 @@ public final class SettingsValues {
          case SettingsSpec.CHAT_THEME: return idx(ClientConfig.chatPanelStyle, table.length);
          case SettingsSpec.SCORE_THEME: return idx(ClientConfig.scorePanelStyle, table.length);
          case SettingsSpec.HOTBAR_THEME: return idx(ClientConfig.hotbarPanelStyle, table.length);
+         case SettingsSpec.POTION_THEME: return idx(ClientConfig.potionPanelStyle, table.length);
+         case SettingsSpec.COMBO_FORMAT: return idx(ClientConfig.comboFormat, table.length);
+         case SettingsSpec.COMBO_STYLE: return idx(ClientConfig.comboStyle, table.length);
+         case SettingsSpec.CPS_MODE: return idx(ClientConfig.cpsMode, table.length);
+         case SettingsSpec.CPS_FORMAT: return idx(ClientConfig.cpsFormat, table.length);
+         case SettingsSpec.CPS_STYLE: return idx(ClientConfig.cpsStyle, table.length);
+         case SettingsSpec.COMPASS_STYLE: return idx(ClientConfig.compassStyle, table.length);
+         case SettingsSpec.KEYS_STYLE: return idx(ClientConfig.keysStyle, table.length);
+         case SettingsSpec.ARMOR_STYLE: return idx(ClientConfig.armorStyle, table.length);
+         case SettingsSpec.FPS_FORMAT: return idx(ClientConfig.fpsFormat, table.length);
+         case SettingsSpec.FPS_STYLE: return idx(ClientConfig.fpsStyle, table.length);
          default: return 0;
       }
    }
@@ -502,6 +624,17 @@ public final class SettingsValues {
          case SettingsSpec.CHAT_THEME: ClientConfig.chatPanelStyle = v; break;
          case SettingsSpec.SCORE_THEME: ClientConfig.scorePanelStyle = v; break;
          case SettingsSpec.HOTBAR_THEME: ClientConfig.hotbarPanelStyle = v; break;
+         case SettingsSpec.POTION_THEME: ClientConfig.potionPanelStyle = v; break;
+         case SettingsSpec.COMBO_FORMAT: ClientConfig.comboFormat = v; break;
+         case SettingsSpec.COMBO_STYLE: ClientConfig.comboStyle = v; break;
+         case SettingsSpec.CPS_MODE: ClientConfig.cpsMode = v; break;
+         case SettingsSpec.CPS_FORMAT: ClientConfig.cpsFormat = v; break;
+         case SettingsSpec.CPS_STYLE: ClientConfig.cpsStyle = v; break;
+         case SettingsSpec.COMPASS_STYLE: ClientConfig.compassStyle = v; break;
+         case SettingsSpec.KEYS_STYLE: ClientConfig.keysStyle = v; break;
+         case SettingsSpec.ARMOR_STYLE: ClientConfig.armorStyle = v; break;
+         case SettingsSpec.FPS_FORMAT: ClientConfig.fpsFormat = v; break;
+         case SettingsSpec.FPS_STYLE: ClientConfig.fpsStyle = v; break;
          default: break;
       }
    }
@@ -575,20 +708,20 @@ public final class SettingsValues {
       float b = (argb & 0xFF) / 255f;
       float max = Math.max(r, Math.max(g, b));
       float min = Math.min(r, Math.min(g, b));
+      float delta = max - min;
       float h;
-      if (max <= 0f) {
+      // 先判断灰度：max == min 时下面的 (max - min) 除法是 0/0，
+      // 会先算出 NaN 再被后面的灰度分支覆盖，边界颜色上不可靠。
+      if (delta < 1f / 100000f || max <= 0f) {
          h = 0f;
       } else if (max == r) {
-         h = ((g - b) / (max - min) / 6f + 1f) % 1f;
+         h = ((g - b) / delta / 6f + 1f) % 1f;
       } else if (max == g) {
-         h = ((b - r) / (max - min) + 2f) / 6f;
+         h = ((b - r) / delta + 2f) / 6f;
       } else {
-         h = ((r - g) / (max - min) + 4f) / 6f;
+         h = ((r - g) / delta + 4f) / 6f;
       }
-      if (max - min < 1f / 100000f) {
-         h = 0f;
-      }
-      float s = max <= 0f ? 0f : (max - min) / max;
+      float s = max <= 0f ? 0f : delta / max;
       return new float[]{h, s, max};
    }
 

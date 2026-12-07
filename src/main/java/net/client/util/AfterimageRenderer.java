@@ -69,15 +69,21 @@ public final class AfterimageRenderer {
       return MathHelper.clamp(0.14F + 0.09F * strength, 0.1F, 0.4F);
    }
 
+   /* 1.0.4 perf：每帧复用一个 double[3]，避免残影渲染循环里产生垃圾。 */
+   private static final double[] CAMERA_POS = new double[3];
+
    private static double[] cameraPos(MinecraftClient mc, float partialTicks) {
       Entity camera = mc.getCameraEntity();
-      return camera == null
-         ? new double[]{0.0, 0.0, 0.0}
-         : new double[]{
-            camera.prevX + (camera.x - camera.prevX) * (double)partialTicks,
-            camera.prevY + (camera.y - camera.prevY) * (double)partialTicks,
-            camera.prevZ + (camera.z - camera.prevZ) * (double)partialTicks
-         };
+      if (camera == null) {
+         CAMERA_POS[0] = 0.0;
+         CAMERA_POS[1] = 0.0;
+         CAMERA_POS[2] = 0.0;
+         return CAMERA_POS;
+      }
+      CAMERA_POS[0] = camera.prevX + (camera.x - camera.prevX) * (double)partialTicks;
+      CAMERA_POS[1] = camera.prevY + (camera.y - camera.prevY) * (double)partialTicks;
+      CAMERA_POS[2] = camera.prevZ + (camera.z - camera.prevZ) * (double)partialTicks;
+      return CAMERA_POS;
    }
 
    private static void placeModel(Afterimage ghost, double[] cam, float scale, LivingEntityRenderer renderer, LivingEntity entity, float partialTicks) {
@@ -181,94 +187,70 @@ public final class AfterimageRenderer {
       GlStateManager.color(1.0F, 1.0F, 1.0F, 1.0F);
    }
 
+   /**
+    * 1.0.4 perf：GL 状态快照改成「复用同一个实例 + 复用直接缓冲区」。
+    *
+    * <p>旧实现每渲染一张残影就 {@code allocateDirect(16)} 两次，再 new 一个
+    * boolean[4]、一个 float[4] 和一个快照对象。allocateDirect 在 Android 上要走
+    * 到 VM 的直接内存分配，代价远高于普通小对象，而残影是逐帧、逐实体调用的，
+    * 这些垃圾全部压在渲染线程上。快照只在单次 drawGhost 内有效、不会嵌套，
+    * 所以用一个静态实例 + 两个静态缓冲区即可，语义完全一致。</p>
+    */
    private static final class GlStateSnapshot {
-      private final boolean texture;
-      private final boolean lighting;
-      private final boolean alphaTest;
-      private final boolean colorMaterial;
-      private final boolean blend;
-      private final boolean cull;
-      private final boolean depthTest;
-      private final int depthFunc;
-      private final int blendSrc;
-      private final int blendDst;
-      private final int cullFace;
-      private final boolean depthMask;
-      private final boolean[] colorMask;
-      private final boolean colorLogic;
-      private final int shadeModel;
-      private final float[] currentColor;
+      private static final java.nio.ByteBuffer MASK_BUFFER = java.nio.ByteBuffer.allocateDirect(16);
+      private static final java.nio.FloatBuffer COLOR_BUFFER =
+            java.nio.ByteBuffer.allocateDirect(16).asFloatBuffer();
+      private static final GlStateSnapshot INSTANCE = new GlStateSnapshot();
 
-      private GlStateSnapshot(
-         boolean texture,
-         boolean lighting,
-         boolean alphaTest,
-         boolean colorMaterial,
-         boolean blend,
-         boolean cull,
-         boolean depthTest,
-         int depthFunc,
-         int blendSrc,
-         int blendDst,
-         int cullFace,
-         boolean depthMask,
-         boolean[] colorMask,
-         boolean colorLogic,
-         int shadeModel,
-         float[] currentColor
-      ) {
-         this.texture = texture;
-         this.lighting = lighting;
-         this.alphaTest = alphaTest;
-         this.colorMaterial = colorMaterial;
-         this.blend = blend;
-         this.cull = cull;
-         this.depthTest = depthTest;
-         this.depthFunc = depthFunc;
-         this.blendSrc = blendSrc;
-         this.blendDst = blendDst;
-         this.cullFace = cullFace;
-         this.depthMask = depthMask;
-         this.colorMask = colorMask;
-         this.colorLogic = colorLogic;
-         this.shadeModel = shadeModel;
-         this.currentColor = currentColor;
+      private boolean texture;
+      private boolean lighting;
+      private boolean alphaTest;
+      private boolean colorMaterial;
+      private boolean blend;
+      private boolean cull;
+      private boolean depthTest;
+      private int depthFunc;
+      private int blendSrc;
+      private int blendDst;
+      private int cullFace;
+      private boolean depthMask;
+      private final boolean[] colorMask = new boolean[4];
+      private boolean colorLogic;
+      private int shadeModel;
+      private final float[] currentColor = new float[]{1.0F, 1.0F, 1.0F, 1.0F};
+
+      private GlStateSnapshot() {
       }
 
-      static AfterimageRenderer.GlStateSnapshot capture() {
-         ByteBuffer maskBuffer = ByteBuffer.allocateDirect(16);
-         GL11.glGetBoolean(3107, maskBuffer);
-         boolean[] mask = new boolean[4];
-
+      static GlStateSnapshot capture() {
+         GlStateSnapshot s = INSTANCE;
+         MASK_BUFFER.clear();
+         GL11.glGetBoolean(3107, MASK_BUFFER);
          for (int i = 0; i < 4; i++) {
-            mask[i] = maskBuffer.get(i) != 0;
+            s.colorMask[i] = MASK_BUFFER.get(i) != 0;
          }
 
-         FloatBuffer colorBuffer = ByteBuffer.allocateDirect(16).asFloatBuffer();
-         GL11.glGetFloat(2816, colorBuffer);
-         float[] color = new float[]{1.0F, 1.0F, 1.0F, 1.0F};
+         COLOR_BUFFER.clear();
+         GL11.glGetFloat(2816, COLOR_BUFFER);
          for (int i = 0; i < 4; i++) {
-            color[i] = colorBuffer.get(i);
+            s.currentColor[i] = COLOR_BUFFER.get(i);
          }
 
-         return new AfterimageRenderer.GlStateSnapshot(
-            GL11.glIsEnabled(3553),
-            GL11.glIsEnabled(2896),
-            GL11.glIsEnabled(3008),
-            GL11.glIsEnabled(2903),
-            GL11.glIsEnabled(3042),
-            GL11.glIsEnabled(2884),
-            GL11.glIsEnabled(2929),
-            GL11.glGetInteger(2932),
-            GL11.glGetInteger(3041),
-            GL11.glGetInteger(3040),
-            GL11.glGetInteger(2885),
-            GL11.glGetBoolean(2930),
-            mask,
-            GL11.glIsEnabled(3058),
-            GL11.glGetInteger(2820),
-            color
-         );
+         s.texture = GL11.glIsEnabled(3553);
+         s.lighting = GL11.glIsEnabled(2896);
+         s.alphaTest = GL11.glIsEnabled(3008);
+         s.colorMaterial = GL11.glIsEnabled(2903);
+         s.blend = GL11.glIsEnabled(3042);
+         s.cull = GL11.glIsEnabled(2884);
+         s.depthTest = GL11.glIsEnabled(2929);
+         s.depthFunc = GL11.glGetInteger(2932);
+         s.blendSrc = GL11.glGetInteger(3041);
+         s.blendDst = GL11.glGetInteger(3040);
+         s.cullFace = GL11.glGetInteger(2885);
+         s.depthMask = GL11.glGetBoolean(2930);
+         s.colorLogic = GL11.glIsEnabled(3058);
+         s.shadeModel = GL11.glGetInteger(2820);
+         return s;
       }
 
       void restore() {

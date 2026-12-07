@@ -70,7 +70,10 @@ public final class Md3Fonts {
         Md3Font font = get(type);
         if (font == null) return 0f;
         if (withShadow) {
-            font.draw(canvas, text, x + 0.75f, yTop + 0.75f, 0x99000000, type.tracking);
+            // 阴影不再靠「笔位加 0.75px」实现：那样在缩放后会被像素吸附吞掉
+            // （变成和正文同位置，看着像重影/发糊）。现在交给字形层整体偏一个
+            // 物理像素，正文和阴影的吸附基点完全一致。
+            font.draw(canvas, text, x, yTop, 0x99000000, type.tracking, true);
         }
         font.draw(canvas, text, x, yTop, color, type.tracking);
         return font.width(text, type.tracking);

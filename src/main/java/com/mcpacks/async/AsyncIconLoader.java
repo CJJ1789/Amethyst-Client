@@ -232,7 +232,9 @@ public class AsyncIconLoader {
                Identifier finalLoc;
                if (finalImage != null) {
                   NativeImageBackedTexture texture = new NativeImageBackedTexture(finalImage);
-                  String safeName = "pack_" + Math.abs(pathKey.hashCode());
+                  // Math.abs(Integer.MIN_VALUE) 仍是负数，会生成非法的贴图名；
+                  // 用无符号十六进制既避免负数，也降低不同路径撞名的概率。
+                  String safeName = "pack_" + Integer.toHexString(pathKey.hashCode());
                   finalLoc = tm.registerDynamicTexture(safeName, texture);
                   AsyncIconLoader.this.textureCache.put(pathKey, finalLoc);
                } else {

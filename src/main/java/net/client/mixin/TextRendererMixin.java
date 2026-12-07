@@ -127,7 +127,11 @@ public class TextRendererMixin {
       Md3Type type = client$vanillaType(worldText);
       canvas.pushClip(x, y - 2f, maxWidth, lines * type.lineHeight + 4f);
       if (ClientConfig.fontShadow || ScreenRenderFlag.forceFontShadow()) {
-         client$drawShadow(canvas, text, x + 1.0f, y - 0.5f, worldText);
+         // 阴影偏移必须按「当前变换下 1 个物理像素」换算，写死 1.0 个 GUI 单位
+         // 在 HUD/界面被 GUI 缩放或模型矩阵缩放时会被一起放大，
+         // 看起来就像阴影被甩到了字形外面。
+         float off = client$shadowOffset(canvas);
+         client$drawShadow(canvas, text, x + off, y - 1.5f + off, worldText);
       }
       client$drawFormatted(canvas, text, x, y - 1.5f, base, worldText);
       canvas.popClip();
@@ -195,7 +199,8 @@ public class TextRendererMixin {
       // 阴影只由这里画一层：原版 drawWithShadow 的双层绘制已被 HEAD 取消，
       // Md3Fonts 在这条路径上也不再自动加影，避免出现两层黑边。
       if (ClientConfig.fontShadow || ScreenRenderFlag.forceFontShadow()) {
-         client$drawShadow(canvas, text, x + 1.0f, glyphTop + 1.0f, worldText);
+         float off = client$shadowOffset(canvas);
+         client$drawShadow(canvas, text, x + off, glyphTop + off, worldText);
       }
       float drawnEnd = client$drawFormatted(canvas, text, x, glyphTop, base, worldText);
       if (preserve) {
@@ -300,6 +305,32 @@ public class TextRendererMixin {
       FloatBuffer projection = BufferUtils.createFloatBuffer(16);
       GL11.glGetFloat(GL11.GL_PROJECTION_MATRIX, projection);
       return Math.abs(projection.get(0)) < 0.02f && Math.abs(projection.get(5)) < 0.02f;
+   }
+
+   /**
+    * 当前绘制状态下「1 个物理像素」等于多少 GUI 单位。
+    *
+    * <p>由画布像素比、客户端 UI 倍率和模型矩阵缩放三者相乘得到。之前的阴影直接
+    * 偏移 1.0 个 GUI 单位，HUD 或界面一旦被缩放，这个偏移就跟着放大——高倍率下
+    * 会偏出一大截，看起来阴影和字完全不贴合。
+    */
+   private static float client$shadowOffset(Md3Canvas canvas) {
+      float pixel = canvas.pixelScale <= 0f ? 1f : canvas.pixelScale;
+      float ui = canvas.uiScale <= 0f ? 1f : canvas.uiScale;
+      float model = client$modelScale();
+      float physicalPerUnit = pixel * ui * model;
+      if (physicalPerUnit < 0.35f) physicalPerUnit = 0.35f;
+      return 1f / physicalPerUnit;
+   }
+
+   /** 模型矩阵各轴缩放（取 X 轴长度，界面/HUD 基本都是等比缩放）。 */
+   private static float client$modelScale() {
+      FloatBuffer model = BufferUtils.createFloatBuffer(16);
+      GL11.glGetFloat(GL11.GL_MODELVIEW_MATRIX, model);
+      float sx = (float) Math.sqrt(model.get(0) * model.get(0)
+              + model.get(1) * model.get(1));
+      if (!Float.isFinite(sx) || sx <= 0.0001f) return 1f;
+      return sx;
    }
 
    private static boolean client$hasTransformedModelView() {

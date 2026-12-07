@@ -6,10 +6,6 @@ import net.client.ClientScreen;
 import net.client.ModListScreen;
 import net.client.NameTagSettingsScreen;
 import net.client.ScoreboardSettingsScreen;
-import net.client.replay.gui.ReplayControlScreen;
-import net.client.replay.gui.ReplayEditorScreen;
-import net.client.replay.gui.ReplayProgressScreen;
-import net.client.replay.gui.ReplayScreen;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gui.screen.Screen;
 
@@ -49,15 +45,14 @@ public final class UiScale {
     }
 
     public static boolean isScalable(Screen screen) {
+        // 1.0.4：回放界面（列表 / 回放控制条 / 导出进度 / 剪辑台）本来就是独占全屏、
+        // 按窗口像素直接排版的页面，跟着客户端缩放会把固定像素的面板、时间轴、
+        // 按钮一起缩小，既点不准也不好看。它们统一按 1.0 倍率渲染。
         return screen instanceof ClientScreen
                 || screen instanceof AccountLoginScreen
                 || screen instanceof ModListScreen
                 || screen instanceof NameTagSettingsScreen
-                || screen instanceof ScoreboardSettingsScreen
-                || screen instanceof ReplayScreen
-                || screen instanceof ReplayControlScreen
-                || screen instanceof ReplayProgressScreen
-                || screen instanceof ReplayEditorScreen;
+                || screen instanceof ScoreboardSettingsScreen;
     }
 
     public static int mouseX(int x, int width) {

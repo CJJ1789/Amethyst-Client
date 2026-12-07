@@ -56,10 +56,6 @@ public abstract class ItemEntityRendererMixin {
          ClientLog.info("[物理掉落物] 自转钩子命中，onGround=" + (entity != null && entity.onGround));
       }
 
-      if (client$spinCalls % 200 == 0) {
-         ClientLog.info("[物理掉落物] 自转钩子累计命中 " + client$spinCalls + " 次，当前 onGround=" + (entity != null && entity.onGround));
-      }
-
       if (!ClientConfig.realDrops || !ClientConfig.dropRest || entity == null || !entity.onGround) {
          GlStateManager.rotate(angle, x, y, z);
       }

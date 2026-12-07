@@ -34,7 +34,7 @@ public final class ClientConfig {
    /** 1.0.2_1：客户端设置面板的背景不透明度（0=全透明，100=不透明）。 */
    public static int panelOpacity = 100;
    /** 现代字体：接管原版 TextRenderer（菜单/HUD/聊天/名牌/F3）。 */
-   public static boolean modernFont = true;
+   public static boolean modernFont = false;
    /** 字体阴影：现代字体和 MD3 界面文字统一加一层暗色投影。 */
    public static boolean fontShadow = false;
    /** 1.0.3_30：打开客户端设置页时是否暂停单人游戏。 */
@@ -147,6 +147,18 @@ public final class ClientConfig {
    public static boolean fovDefaultOffMigrated = false;
    /** 1.0.4 收尾：首次加载把全部功能开关恢复为关闭，仅执行一次。 */
    public static boolean defaultsOffApplied = false;
+   /** 26.12.06_4：所有 HUD 一次性归零到左上角（0%,0%），之后由玩家自己拖。 */
+   public static boolean hudOriginApplied = false;
+   /** 26.12.06_5：只有聊天栏和计分板除外，其余 7 块归零到左上角。 */
+   public static boolean hudOriginAppliedV2 = false;
+   /**
+    * 玩家是否亲手在编辑页挪过 HUD。
+    *
+    * <p>这是「默认 0,0」的硬保证：只要这个标记还是 false，每次启动都会把那 7 块
+    * 压回 (0,0)，不管配置文件里残留了什么旧坐标。玩家一旦拖动/缩放，标记置 true，
+    * 之后才按他拖的位置记。</p>
+    */
+   public static boolean hudPosUserSet = false;
    public static boolean customParticles = false;
    /** 1.0.1_14：挖掘方块粒子 / 疾跑脚步粒子改成「隐藏」语义，默认关闭（=原版照常显示）。 */
    /** 一次性迁移标记：1.0.1_14 把聊天框 / 计分板 / 受击色的自定义默认值对齐原版。 */
@@ -227,6 +239,107 @@ public final class ClientConfig {
    public static boolean hlDepth = false;
    /** 方块覆盖的滑入动画（Soar BlockOverlay 的动画开关）。 */
    public static boolean hlAnim = false;
+
+   /* ---------------- 1.0.5：HUD 位置自定义 + 药水效果 HUD ---------------- */
+
+   /**
+    * 聊天栏位置：百分比是「面板在可移动范围里的位置」，0 = 贴左/贴底，0.5 = 正中，
+    * 1 = 贴右/贴顶（换算见 {@code HudLayout}）。默认值正好还原成原版的 (2, 20)。
+    *
+    * <p>1.0.5：不再有「自定义位置」开关——位置统一由「编辑 HUD 位置」页面调，
+    * 默认值就是原版位置，所以不需要再用开关切来切去。</p>
+    */
+   public static float chatPosX = 0.004F;
+   public static float chatPosY = 0.100F;
+   public static float scorePosX = 0.980F;
+   public static float scorePosY = 0.450F;
+   /** 药水效果 HUD（1.8.9 原版只有物品栏里有效果列表，HUD 上没有）。 */
+   public static boolean potionHud = true;
+   public static float potionPosX = 0.0F;
+   public static float potionPosY = 0.0F;
+   /** 药水面板样式：0 = 原版黑色半透明（颜色见 potionBgColor），1..9 = HudTheme.STYLE_*。 */
+   public static int potionPanelStyle = 0;
+   /** 药水面板「默认」样式的底色，默认取聊天栏默认底色（0x80000000）。 */
+   public static int potionBgColor = 0x80000000;
+   /** 三块 HUD 的缩放，0.01–2.00（1.00 = 原始大小）。 */
+   public static float chatHudScale = 1.0F;
+   public static float scoreHudScale = 1.0F;
+   public static float potionHudScale = 1.0F;
+
+   /* ---------------- 1.0.7：连击 / CPS / 指南针 / 按键显示 ---------------- */
+
+   /** 连击计数：文字可自定义（默认 Combo），排版 0..6，背景 0..9。 */
+   public static boolean comboHud = false;
+   public static String comboText = "Combo";
+   public static int comboFormat = 0;
+   public static int comboStyle = 0;
+   /** 默认样式（0）的底色 + 透明度。 */
+   public static int comboBgColor = 0x80000000;
+   public static float comboPosX = 0.0F;
+   public static float comboPosY = 0.0F;
+   public static float comboHudScale = 1.0F;
+
+   /** CPS：0 = 左键、1 = 右键、2 = 左右各一个。 */
+   public static boolean cpsHud = false;
+   public static int cpsMode = 2;
+   public static int cpsFormat = 0;
+   public static int cpsStyle = 0;
+   public static int cpsBgColor = 0x80000000;
+   public static float cpsPosX = 0.0F;
+   public static float cpsPosY = 0.0F;
+   public static float cpsHudScale = 1.0F;
+
+   /** 指南针条：朝向按玩家 yaw 实时滚动。 */
+   public static boolean compassHud = false;
+   public static int compassStyle = 0;
+   public static int compassBgColor = 0x80000000;
+   public static float compassPosX = 0.0F;
+   public static float compassPosY = 0.0F;
+   public static float compassHudScale = 1.0F;
+
+   /** 按键显示：W / A S D / LMB RMB。 */
+   public static boolean keysHud = false;
+   public static int keysStyle = 0;
+   public static int keysBgColor = 0x80000000;
+   public static float keysPosX = 0.0F;
+   public static float keysPosY = 0.0F;
+   public static float keysHudScale = 1.0F;
+
+   /** 护甲 / 手持物品耐久（默认关）。 */
+   public static boolean armorHud = false;
+   public static int armorStyle = 0;
+   public static int armorBgColor = 0x80000000;
+   public static float armorPosX = 0.0F;
+   public static float armorPosY = 0.0F;
+   public static float armorHudScale = 1.0F;
+
+   /** FPS（默认关）；伪装倍率只影响显示。 */
+   public static boolean fpsHud = false;
+   public static int fpsFormat = 0;
+   public static int fpsStyle = 0;
+   public static int fpsBgColor = 0x80000000;
+   public static float fpsPosX = 0.0F;
+   public static float fpsPosY = 0.0F;
+   /** 26.12.06_5：热键栏分类下的状态条显示开关（默认显示，和原版一致）。 */
+   public static boolean statusBarsOn = true;
+   public static boolean statusArmor = true;
+   public static boolean statusExp = true;
+   public static boolean statusHealth = true;
+   public static boolean statusFood = true;
+   public static boolean statusAir = true;
+   public static float fpsHudScale = 1.0F;
+   public static boolean fpsSpoof = false;
+   public static float fpsSpoofMult = 1.0F;
+   /** 「/」后面那个「实际可显示帧率」是否一起显示。 */
+   public static boolean fpsDual = false;
+   /** 三块文字 HUD 的自定义标签。 */
+   public static String cpsText = "CPS";
+   public static String fpsText = "FPS";
+   /** 样式冒号：打开后标签和数字之间用 ":" 连接。 */
+   public static boolean comboColon = false;
+   public static boolean cpsColon = false;
+   public static boolean fpsColon = false;
+
    private static boolean loaded = false;
    private static boolean dirty = false;
    private static long lastFlush = 0L;
@@ -296,7 +409,7 @@ public final class ClientConfig {
             uiOverride = readBool(props, "uiOverride", uiOverride);
             uiScale = readFloat(props, "uiScale", uiScale);
             // 1.0.3_29：字体与阴影重新变成两个独立开关；字体图集已换成高清 Noto MD3。
-            modernFont = readBool(props, "modernFontFull", modernFont);
+            modernFont = readBool(props, "modernFontFullV2", modernFont);
             fontShadow = readBool(props, "fontShadowOn", fontShadow);
             pauseGameInSettings = readBool(props, "pauseGameInSettings", pauseGameInSettings);
             lightTheme = readBool(props, "lightTheme", lightTheme);
@@ -459,12 +572,127 @@ public final class ClientConfig {
             } else {
                scorePanelStyle = readBool(props, "scoreTheme", false) ? 1 : 0;
             }
+            chatPosX = readFloat(props, "chatPosX", chatPosX);
+            chatPosY = readFloat(props, "chatPosY", chatPosY);
+            scorePosX = readFloat(props, "scorePosX", scorePosX);
+            scorePosY = readFloat(props, "scorePosY", scorePosY);
+            potionHud = readBool(props, "potionHud", potionHud);
+            potionPosX = readFloat(props, "potionPosX", potionPosX);
+            potionPosY = readFloat(props, "potionPosY", potionPosY);
+            potionPanelStyle = readInt(props, "potionPanelStyle", potionPanelStyle);
+            // 1.0.5：首次升级没有这个键时，用「聊天栏的默认底色」(0x80000000)，
+            // 而不是用户当前自定义过的聊天栏颜色——药水面板的默认就是原版那种
+            // 黑色半透明，之后想改可以单独给它选颜色。
+            if (props.getProperty("potionBgColor") != null) {
+               potionBgColor = readColor(props, "potionBgColor", potionBgColor);
+            } else {
+               potionBgColor = -2147483648;
+            }
+            chatHudScale = readFloat(props, "chatHudScale", chatHudScale);
+            scoreHudScale = readFloat(props, "scoreHudScale", scoreHudScale);
+            potionHudScale = readFloat(props, "potionHudScale", potionHudScale);
+            comboHud = readBool(props, "comboHud", comboHud);
+            comboText = props.getProperty("comboText", comboText);
+            cpsText = props.getProperty("cpsText", cpsText);
+            fpsText = props.getProperty("fpsText", fpsText);
+            comboColon = readBool(props, "comboColon", comboColon);
+            cpsColon = readBool(props, "cpsColon", cpsColon);
+            fpsColon = readBool(props, "fpsColon", fpsColon);
+            comboFormat = readInt(props, "comboFormat", comboFormat);
+            comboStyle = readInt(props, "comboStyle", comboStyle);
+            comboBgColor = readInt(props, "comboBgColor", comboBgColor);
+            comboPosX = readFloat(props, "comboPosX", comboPosX);
+            comboPosY = readFloat(props, "comboPosY", comboPosY);
+            comboHudScale = readFloat(props, "comboHudScale", comboHudScale);
+            cpsHud = readBool(props, "cpsHud", cpsHud);
+            cpsMode = readInt(props, "cpsMode", cpsMode);
+            cpsFormat = readInt(props, "cpsFormat", cpsFormat);
+            cpsStyle = readInt(props, "cpsStyle", cpsStyle);
+            cpsBgColor = readInt(props, "cpsBgColor", cpsBgColor);
+            cpsPosX = readFloat(props, "cpsPosX", cpsPosX);
+            cpsPosY = readFloat(props, "cpsPosY", cpsPosY);
+            cpsHudScale = readFloat(props, "cpsHudScale", cpsHudScale);
+            compassHud = readBool(props, "compassHud", compassHud);
+            compassStyle = readInt(props, "compassStyle", compassStyle);
+            compassBgColor = readInt(props, "compassBgColor", compassBgColor);
+            compassPosX = readFloat(props, "compassPosX", compassPosX);
+            compassPosY = readFloat(props, "compassPosY", compassPosY);
+            compassHudScale = readFloat(props, "compassHudScale", compassHudScale);
+            keysHud = readBool(props, "keysHud", keysHud);
+            keysStyle = readInt(props, "keysStyle", keysStyle);
+            keysBgColor = readInt(props, "keysBgColor", keysBgColor);
+            keysPosX = readFloat(props, "keysPosX", keysPosX);
+            keysPosY = readFloat(props, "keysPosY", keysPosY);
+            keysHudScale = readFloat(props, "keysHudScale", keysHudScale);
+            armorHud = readBool(props, "armorHud", armorHud);
+            armorStyle = readInt(props, "armorStyle", armorStyle);
+            armorBgColor = readInt(props, "armorBgColor", armorBgColor);
+            armorPosX = readFloat(props, "armorPosX", armorPosX);
+            armorPosY = readFloat(props, "armorPosY", armorPosY);
+            armorHudScale = readFloat(props, "armorHudScale", armorHudScale);
+            fpsHud = readBool(props, "fpsHud", fpsHud);
+            fpsFormat = readInt(props, "fpsFormat", fpsFormat);
+            fpsStyle = readInt(props, "fpsStyle", fpsStyle);
+            fpsBgColor = readInt(props, "fpsBgColor", fpsBgColor);
+            fpsPosX = readFloat(props, "fpsPosX", fpsPosX);
+            fpsPosY = readFloat(props, "fpsPosY", fpsPosY);
+            fpsHudScale = readFloat(props, "fpsHudScale", fpsHudScale);
+            fpsSpoof = readBool(props, "fpsSpoof", fpsSpoof);
+            fpsSpoofMult = readFloat(props, "fpsSpoofMult", fpsSpoofMult);
+            fpsDual = readBool(props, "fpsDual", fpsDual);
             hlFillAlpha = readFloat(props, "hlFillAlpha", hlFillAlpha);
             hlOutlineAlpha = readFloat(props, "hlOutlineAlpha", hlOutlineAlpha);
             hlWidth = readFloat(props, "hlWidth", hlWidth);
             hlDepth = readBool(props, "hlDepth", hlDepth);
             hlAnim = readBool(props, "hlAnim", hlAnim);
             defaultsOffApplied = readBool(props, "defaultsOffApplied", defaultsOffApplied);
+            hudOriginAppliedV2 = readBool(props, "hudOriginAppliedV2", hudOriginAppliedV2);
+            hudPosUserSet = readBool(props, "hudPosUserSet", hudPosUserSet);
+            statusBarsOn = readBool(props, "statusBarsOn", statusBarsOn);
+            statusArmor = readBool(props, "statusArmor", statusArmor);
+            statusExp = readBool(props, "statusExp", statusExp);
+            statusHealth = readBool(props, "statusHealth", statusHealth);
+            statusFood = readBool(props, "statusFood", statusFood);
+            statusAir = readBool(props, "statusAir", statusAir);
+            if (!hudPosUserSet && !hudOriginAppliedV2) {
+               // 26.12.06_5：除聊天栏 / 计分板以外的 7 块 HUD 归零到左上角，玩家自己拖。
+               // 聊天栏和计分板保持各自的原版默认位置。
+               potionPosX = 0.0F;
+               potionPosY = 0.0F;
+               comboPosX = 0.0F;
+               comboPosY = 0.0F;
+               cpsPosX = 0.0F;
+               cpsPosY = 0.0F;
+               compassPosX = 0.0F;
+               compassPosY = 0.0F;
+               keysPosX = 0.0F;
+               keysPosY = 0.0F;
+               armorPosX = 0.0F;
+               armorPosY = 0.0F;
+               fpsPosX = 0.0F;
+               fpsPosY = 0.0F;
+               hudOriginAppliedV2 = true;
+               migrated = true;
+            }
+            if (!hudPosUserSet) {
+               // 硬归零：没有「玩家挪过」标记时，每局启动都把这 7 块压到左上角。
+               // 不再依赖一次性迁移标记，配置里残留的任何旧坐标都会被覆盖。
+               potionPosX = 0.0F;
+               potionPosY = 0.0F;
+               comboPosX = 0.0F;
+               comboPosY = 0.0F;
+               cpsPosX = 0.0F;
+               cpsPosY = 0.0F;
+               compassPosX = 0.0F;
+               compassPosY = 0.0F;
+               keysPosX = 0.0F;
+               keysPosY = 0.0F;
+               armorPosX = 0.0F;
+               armorPosY = 0.0F;
+               fpsPosX = 0.0F;
+               fpsPosY = 0.0F;
+               hudOriginAppliedV2 = true;
+            }
             if (!defaultsOffApplied) {
                // 26.12.02 修正：这里以前无条件 resetAllOptions()，老配置（1.0.2 及更早）
                // 升级上来第一次启动会把用户的全部开关清空、界面尺寸也被打回 1.0。
@@ -496,7 +724,7 @@ public final class ClientConfig {
       realDrops = false;
       uiOverride = false;
       uiScale = 1.0F;
-      modernFont = true;
+      modernFont = false;
       fontShadow = false;
       pauseGameInSettings = true;
       noHurtCam = false;
@@ -583,7 +811,7 @@ public final class ClientConfig {
       props.setProperty("realDrops", Boolean.toString(realDrops));
       props.setProperty("uiOverride", Boolean.toString(uiOverride));
       props.setProperty("uiScale", Float.toString(uiScale));
-      props.setProperty("modernFontFull", Boolean.toString(modernFont));
+      props.setProperty("modernFontFullV2", Boolean.toString(modernFont));
       props.setProperty("fontShadowOn", Boolean.toString(fontShadow));
       props.setProperty("pauseGameInSettings", Boolean.toString(pauseGameInSettings));
       props.setProperty("lightTheme", Boolean.toString(lightTheme));
@@ -670,6 +898,14 @@ public final class ClientConfig {
       props.setProperty("colorDefaultsMigrated", Boolean.toString(colorDefaultsMigrated));
       props.setProperty("fovDefaultOffMigrated", Boolean.toString(fovDefaultOffMigrated));
       props.setProperty("defaultsOffApplied", Boolean.toString(defaultsOffApplied));
+      props.setProperty("hudOriginAppliedV2", Boolean.toString(hudOriginAppliedV2));
+      props.setProperty("hudPosUserSet", Boolean.toString(hudPosUserSet));
+      props.setProperty("statusBarsOn", Boolean.toString(statusBarsOn));
+      props.setProperty("statusArmor", Boolean.toString(statusArmor));
+      props.setProperty("statusExp", Boolean.toString(statusExp));
+      props.setProperty("statusHealth", Boolean.toString(statusHealth));
+      props.setProperty("statusFood", Boolean.toString(statusFood));
+      props.setProperty("statusAir", Boolean.toString(statusAir));
       props.setProperty("rawInput", Boolean.toString(rawInput));
       props.setProperty("hideMiningParticles", Boolean.toString(hideMiningParticles));
       props.setProperty("hideSprintParticles", Boolean.toString(hideSprintParticles));
@@ -713,6 +949,67 @@ public final class ClientConfig {
       props.setProperty("chatPanelStyle", Integer.toString(chatPanelStyle));
       props.setProperty("chatHeightFix", Boolean.toString(chatHeightFix));
       props.setProperty("scorePanelStyle", Integer.toString(scorePanelStyle));
+      props.setProperty("chatPosX", Float.toString(chatPosX));
+      props.setProperty("chatPosY", Float.toString(chatPosY));
+      props.setProperty("scorePosX", Float.toString(scorePosX));
+      props.setProperty("scorePosY", Float.toString(scorePosY));
+      props.setProperty("potionHud", Boolean.toString(potionHud));
+      props.setProperty("potionPosX", Float.toString(potionPosX));
+      props.setProperty("potionPosY", Float.toString(potionPosY));
+      props.setProperty("potionPanelStyle", Integer.toString(potionPanelStyle));
+      props.setProperty("potionBgColor", Integer.toString(potionBgColor));
+      props.setProperty("chatHudScale", Float.toString(chatHudScale));
+      props.setProperty("scoreHudScale", Float.toString(scoreHudScale));
+      props.setProperty("potionHudScale", Float.toString(potionHudScale));
+      props.setProperty("comboHud", Boolean.toString(comboHud));
+      props.setProperty("comboText", comboText == null ? "Combo" : comboText);
+      props.setProperty("cpsText", cpsText == null ? "CPS" : cpsText);
+      props.setProperty("fpsText", fpsText == null ? "FPS" : fpsText);
+      props.setProperty("comboColon", Boolean.toString(comboColon));
+      props.setProperty("cpsColon", Boolean.toString(cpsColon));
+      props.setProperty("fpsColon", Boolean.toString(fpsColon));
+      props.setProperty("comboFormat", Integer.toString(comboFormat));
+      props.setProperty("comboStyle", Integer.toString(comboStyle));
+      props.setProperty("comboBgColor", Integer.toString(comboBgColor));
+      props.setProperty("comboPosX", Float.toString(comboPosX));
+      props.setProperty("comboPosY", Float.toString(comboPosY));
+      props.setProperty("comboHudScale", Float.toString(comboHudScale));
+      props.setProperty("cpsHud", Boolean.toString(cpsHud));
+      props.setProperty("cpsMode", Integer.toString(cpsMode));
+      props.setProperty("cpsFormat", Integer.toString(cpsFormat));
+      props.setProperty("cpsStyle", Integer.toString(cpsStyle));
+      props.setProperty("cpsBgColor", Integer.toString(cpsBgColor));
+      props.setProperty("cpsPosX", Float.toString(cpsPosX));
+      props.setProperty("cpsPosY", Float.toString(cpsPosY));
+      props.setProperty("cpsHudScale", Float.toString(cpsHudScale));
+      props.setProperty("compassHud", Boolean.toString(compassHud));
+      props.setProperty("compassStyle", Integer.toString(compassStyle));
+      props.setProperty("compassBgColor", Integer.toString(compassBgColor));
+      props.setProperty("compassPosX", Float.toString(compassPosX));
+      props.setProperty("compassPosY", Float.toString(compassPosY));
+      props.setProperty("compassHudScale", Float.toString(compassHudScale));
+      props.setProperty("keysHud", Boolean.toString(keysHud));
+      props.setProperty("keysStyle", Integer.toString(keysStyle));
+      props.setProperty("keysBgColor", Integer.toString(keysBgColor));
+      props.setProperty("keysPosX", Float.toString(keysPosX));
+      props.setProperty("keysPosY", Float.toString(keysPosY));
+      props.setProperty("keysHudScale", Float.toString(keysHudScale));
+      props.setProperty("armorHud", Boolean.toString(armorHud));
+      props.setProperty("armorStyle", Integer.toString(armorStyle));
+      props.setProperty("armorBgColor", Integer.toString(armorBgColor));
+      props.setProperty("armorPosX", Float.toString(armorPosX));
+      props.setProperty("armorPosY", Float.toString(armorPosY));
+      props.setProperty("armorHudScale", Float.toString(armorHudScale));
+      props.setProperty("fpsHud", Boolean.toString(fpsHud));
+      props.setProperty("fpsFormat", Integer.toString(fpsFormat));
+      props.setProperty("fpsStyle", Integer.toString(fpsStyle));
+      props.setProperty("fpsBgColor", Integer.toString(fpsBgColor));
+      props.setProperty("fpsPosX", Float.toString(fpsPosX));
+      props.setProperty("fpsPosY", Float.toString(fpsPosY));
+      props.setProperty("fpsHudScale", Float.toString(fpsHudScale));
+      props.setProperty("fpsSpoof", Boolean.toString(fpsSpoof));
+      props.setProperty("fpsSpoofMult", Float.toString(fpsSpoofMult));
+      props.setProperty("fpsDual", Boolean.toString(fpsDual));
       props.setProperty("hlFillAlpha", Float.toString(hlFillAlpha));
       props.setProperty("hlOutlineAlpha", Float.toString(hlOutlineAlpha));
       props.setProperty("hlWidth", Float.toString(hlWidth));
@@ -804,6 +1101,51 @@ public final class ClientConfig {
       gradientPreset = clamp(gradientPreset, 0, net.client.ui.SoarAccents.count() - 1);
       chatPanelStyle = clamp(chatPanelStyle, 0, 9);
       scorePanelStyle = clamp(scorePanelStyle, 0, 9);
+      chatPosX = clamp(chatPosX, 0.0F, 1.0F);
+      chatPosY = clamp(chatPosY, 0.0F, 1.0F);
+      scorePosX = clamp(scorePosX, 0.0F, 1.0F);
+      scorePosY = clamp(scorePosY, 0.0F, 1.0F);
+      potionPosX = clamp(potionPosX, 0.0F, 1.0F);
+      potionPosY = clamp(potionPosY, 0.0F, 1.0F);
+      potionPanelStyle = clamp(potionPanelStyle, 0, 9);
+      chatHudScale = clamp(chatHudScale, 0.01F, 2.0F);
+      scoreHudScale = clamp(scoreHudScale, 0.01F, 2.0F);
+      potionHudScale = clamp(potionHudScale, 0.01F, 2.0F);
+      if (comboText == null || comboText.trim().isEmpty()) {
+         comboText = "Combo";
+      }
+      if (comboText.length() > 16) {
+         comboText = comboText.substring(0, 16);
+      }
+      comboFormat = clamp(comboFormat, 0, 7);
+      comboStyle = clamp(comboStyle, 0, 9);
+      comboPosX = clamp(comboPosX, 0.0F, 1.0F);
+      comboPosY = clamp(comboPosY, 0.0F, 1.0F);
+      comboHudScale = clamp(comboHudScale, 0.01F, 2.0F);
+      cpsMode = clamp(cpsMode, 0, 2);
+      cpsFormat = clamp(cpsFormat, 0, 7);
+      cpsStyle = clamp(cpsStyle, 0, 9);
+      cpsPosX = clamp(cpsPosX, 0.0F, 1.0F);
+      cpsPosY = clamp(cpsPosY, 0.0F, 1.0F);
+      cpsHudScale = clamp(cpsHudScale, 0.01F, 2.0F);
+      compassStyle = clamp(compassStyle, 0, 9);
+      compassPosX = clamp(compassPosX, 0.0F, 1.0F);
+      compassPosY = clamp(compassPosY, 0.0F, 1.0F);
+      compassHudScale = clamp(compassHudScale, 0.01F, 2.0F);
+      keysStyle = clamp(keysStyle, 0, 9);
+      keysPosX = clamp(keysPosX, 0.0F, 1.0F);
+      keysPosY = clamp(keysPosY, 0.0F, 1.0F);
+      keysHudScale = clamp(keysHudScale, 0.01F, 2.0F);
+      armorStyle = clamp(armorStyle, 0, 9);
+      armorPosX = clamp(armorPosX, 0.0F, 1.0F);
+      armorPosY = clamp(armorPosY, 0.0F, 1.0F);
+      armorHudScale = clamp(armorHudScale, 0.01F, 2.0F);
+      fpsFormat = clamp(fpsFormat, 0, 7);
+      fpsStyle = clamp(fpsStyle, 0, 9);
+      fpsPosX = clamp(fpsPosX, 0.0F, 1.0F);
+      fpsPosY = clamp(fpsPosY, 0.0F, 1.0F);
+      fpsHudScale = clamp(fpsHudScale, 0.01F, 2.0F);
+      fpsSpoofMult = clamp(fpsSpoofMult, 0.5F, 10.0F);
       hlFillAlpha = clamp(hlFillAlpha, 0.0F, 1.0F);
       hlOutlineAlpha = clamp(hlOutlineAlpha, 0.0F, 1.0F);
       hlWidth = clamp(hlWidth, 1.0F, 10.0F);

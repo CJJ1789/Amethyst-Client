@@ -58,7 +58,7 @@ public final class ModernHotbar {
       animateSelection(selected);
 
       int barX = center - 91;
-      int barY = height - 26;
+      int barY = height - 22;
       int barW = 182;
       int barH = 22;
 
@@ -110,7 +110,7 @@ public final class ModernHotbar {
                  : (panelStyle == HudTheme.STYLE_LIGHT ? 0x64000000 : 0x8CFFFFFF);
       } else {
          selX = (float)(center - 91) + SELECT_ANIM.get() * 20.0F;
-         selY = (float)(height - 26);
+         selY = (float)(height - 22);
          selColor = panelStyle != 0
                  ? (panelStyle == HudTheme.STYLE_LIGHT ? 0x64000000 : 0x8CFFFFFF)
                  : (design == DESIGN_SOAR ? 0x8CFFFFFF : 0x1AFFFFFF);
@@ -133,7 +133,8 @@ public final class ModernHotbar {
             continue;
          }
          int x = center - 88 + slot * 20;
-         int y = design == DESIGN_CHILL ? height - 19 : height - 23;
+         // 底板已经下移到 height-22，物品跟着落在 22px 槽位正中（原版热键栏的位置）。
+         int y = height - 19;
          float pop = (float)stack.pickupTick - tickDelta;
          if (pop > 0.0F) {
             GlStateManager.pushMatrix();

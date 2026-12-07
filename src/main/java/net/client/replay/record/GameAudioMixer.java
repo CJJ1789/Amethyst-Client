@@ -95,12 +95,13 @@ public final class GameAudioMixer {
                     a.sound = sound;
                     a.start = startFrame(event);
                     a.frames = frames;
-                    if (a.start + frames > written) active.add(a);
+                    if ((long) a.start + frames > written) active.add(a);
                 }
                 Iterator<ActiveSound> it = active.iterator();
                 while (it.hasNext()) {
                     ActiveSound a = it.next();
-                    long soundEnd = a.start + a.frames;
+                    // start/frames 都是 int，直接相加会在接近 2^31 帧（约 13 小时）时溢出。
+                    long soundEnd = (long) a.start + a.frames;
                     if (!a.event.repeatable && soundEnd <= written) {
                         it.remove();
                         continue;

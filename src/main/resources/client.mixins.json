@@ -74,7 +74,8 @@
     "ReplayPlayerListS2CPacketAccessor",
     "ReplaySoundManagerMixin",
     "EntityFlagInvoker",
-    "ChatScreenMixin"
+    "ChatScreenMixin",
+    "ClientPlayerInteractionManagerMixin"
   ],
   "injectors": {
     "defaultRequire": 1

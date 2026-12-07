@@ -74,6 +74,38 @@ public final class Md3Progress {
         c.popMatrix();
     }
 
+    /**
+     * M3 Expressive 形变加载指示器（Google 那个会“变形”的转圈）：
+     * 一个方块在圆/胶囊/方形之间来回形变并整体旋转、缓慢涨缩。
+     * cx/cy 为中心，size 为外接正方形边长（约等于视觉直径）。
+     */
+    public static void morph(Md3Canvas c, float cx, float cy, float size,
+                             int color, float time) {
+        float half = size / 2f;
+        float phase = (time * 0.62f) % 2.0f;
+        // 0..1 .. 1..0 的形变进度（正弦缓动），四个形态循环
+        float t = phase < 1f ? phase : 2f - phase;
+        float ease = t < 0.5f ? 2f * t * t : 1f - (float) Math.pow(-2f * t + 2f, 2f) / 2f;
+        float[] radii = {half, half * 0.62f, half * 0.22f, half * 0.62f};
+        int idx = (int) Math.floor(phase);
+        float r0 = radii[idx % 4];
+        float r1 = radii[(idx + 1) % 4];
+        float radius = r0 + (r1 - r0) * ease;
+        // 形变时略收缩，回到圆时最大
+        float scale = 0.78f + 0.22f * (radius / half);
+        float side = size * scale;
+        float angle = time * 190f;
+        if (side < 2f) return;
+        c.pushMatrix();
+        c.translate(cx, cy);
+        c.rotate(angle);
+        c.translate(-cx, -cy);
+        float x = cx - side / 2f;
+        float y = cy - side / 2f;
+        c.roundRect(x, y, side, side, Math.min(radius, side / 2f), color);
+        c.popMatrix();
+    }
+
     public static void linearGradientText(Md3Canvas c, String value, float x, float right,
                                           float cy, int color) {
         net.client.ui.md3.theme.Md3Type type = net.client.ui.md3.theme.Md3Type.LABEL_MEDIUM;

@@ -368,6 +368,13 @@ public class ClientScreen extends Screen {
          case SettingsSpec.G_NAME:
          case SettingsSpec.G_CHAT:
          case SettingsSpec.G_SB:
+         case SettingsSpec.G_HUD:
+         case SettingsSpec.G_COMBO:
+         case SettingsSpec.G_CPS:
+         case SettingsSpec.G_COMPASS:
+         case SettingsSpec.G_KEYS:
+         case SettingsSpec.G_ARMOR:
+         case SettingsSpec.G_FPS:
          case SettingsSpec.G_SCREEN:
          case 227: // Apple skin
          case 232: // Modern hotbar
@@ -607,6 +614,7 @@ public class ClientScreen extends Screen {
 
    private void openAppMenu() {
       this.appMenu.items = new String[]{
+              tr("编辑 HUD 位置", "Edit HUD layout"),
               tr("已安装模组", "Installed mods"),
               tr("重置所有设置", "Reset all settings")};
       // 这两项是一次性动作，不是二选一，菜单不显示选中底色和勾选。
@@ -918,6 +926,10 @@ public class ClientScreen extends Screen {
                this.syncSwitch(box.key);
                ClientConfig.save();
                ClientUi.click();
+               if (box.key == SettingsSpec.HOTBAR_ON) {
+                  this.buildGroups();
+                  this.detailGroup = this.detailGid >= 0 ? this.findGroup(this.detailGid) : null;
+               }
                if (box.key == SettingsSpec.UI_OVERRIDE) {
                   this.close();
                   return;
@@ -1190,6 +1202,12 @@ public class ClientScreen extends Screen {
 
    private void renderToggle(Md3Theme t, Row row, float x, float y, float w,
                              int mouseX, int mouseY, boolean compact) {
+      // 1.0.4：卡片宽度偶尔会比内容区还宽（滚动条跑到面板外、开关被裁一半），
+      // 这里统一压回内容区，保证开关永远落在卡片里。
+      float maxW = this.contentW - (compact ? 44f : 32f);
+      if (maxW > 0f && w > maxW) {
+         w = maxW;
+      }
       float swW = compact ? 40f : 54f;
       float swH = compact ? 24f : 32f;
       float rowH = compact ? 36f : 48f;
@@ -1354,11 +1372,21 @@ public class ClientScreen extends Screen {
       this.boxes.add(box);
    }
 
+   /**
+    * 1.0.7_3：所有下拉/展开按钮统一宽度。
+    *
+    * <p>之前按文字长度算宽度，「0 Combo」「发光」「Combo」三个按钮长短不一，排在一起很难看。
+    * 现在固定 150（卡片太窄时按 45% 收一点，不低于 96），文字超长再走 fit 缩字。</p>
+    */
+   private float ctrlWidth(float rowWidth) {
+      return Math.min(150f, Math.max(96f, rowWidth * 0.45f));
+   }
+
    private void renderCycleRow(Md3Theme t, Row row, float x, float y, float w, float h,
                                int mouseX, int mouseY) {
       float cy = y + h / 2f;
       String value = SettingsValues.cycleText(row.key);
-      float cw = Math.max(92f, this.canvas.textWidth(value, Md3Type.LABEL_LARGE) + 42f);
+      float cw = ctrlWidth(w);
       ClientUi.textFit(this.canvas, this.label(row.key), x + 4f, cy, Md3Type.TITLE_SMALL,
               w - cw - 12f, t.colors.onSurface);
       float cx = x + w - cw - 2f;
@@ -1391,7 +1419,7 @@ public class ClientScreen extends Screen {
       float cy = y + h / 2f;
       String label = row.key == 64 && this.bindingKey
               ? tr("按下按键…", "press a key...") : this.actionText(row.key);
-      float aw = Math.max(92f, this.canvas.textWidth(label, Md3Type.LABEL_LARGE) + 40f);
+      float aw = ctrlWidth(w);
       ClientUi.textFit(this.canvas, this.label(row.key), x + 4f, cy, Md3Type.TITLE_SMALL,
               w - aw - 12f, t.colors.onSurface);
       float ax = x + w - aw - 2f;
@@ -1405,6 +1433,9 @@ public class ClientScreen extends Screen {
                  hot ? t.colors.primary : t.colors.primaryContainer);
       }
       String actionIcon = row.key == 45 ? "my_location"
+              : row.key == SettingsSpec.HUD_LAYOUT_EDIT ? "grid_view"
+              : (row.key == SettingsSpec.COMBO_TEXT || row.key == SettingsSpec.CPS_TEXT
+                 || row.key == SettingsSpec.FPS_TEXT) ? "text_fields"
               : ((row.key == SettingsSpec.THEME_COLOR)
               ? "palette" : "keyboard");
       this.canvas.icon(actionIcon,
@@ -1458,7 +1489,7 @@ public class ClientScreen extends Screen {
       float y = this.contentY + this.contentH - h - 12f;
       Md3Surfaces.snackbar(this.canvas, t, x, y, w, h);
       Md3Text.centered(this.canvas, ClientUi.fit(this.canvas, text, Md3Type.BODY_MEDIUM, w - 28f),
-              x + w / 2f, y + h / 2f, Md3Type.BODY_MEDIUM, t.colors.inverseOnSurface);
+              x + w / 2f, y + h / 2f, Md3Type.BODY_MEDIUM, 0xFFFFFFFF);
    }
 
    private String currentSnack() {
@@ -1914,10 +1945,14 @@ public class ClientScreen extends Screen {
          int index = this.appMenu.indexAt(mouseX, mouseY);
          this.appMenuOpen = false;
          if (index == 0) {
-            this.client.setScreen(new ModListScreen(this));
+            this.client.setScreen(new HudLayoutScreen(this));
             return;
          }
          if (index == 1) {
+            this.client.setScreen(new ModListScreen(this));
+            return;
+         }
+         if (index == 2) {
             long now = System.currentTimeMillis();
             if (now < this.resetConfirmUntil) {
                this.resetAll();
@@ -1937,8 +1972,8 @@ public class ClientScreen extends Screen {
          if (index >= 0) {
             SettingsValues.setCycle(this.menuKey, index);
             ClientConfig.saveSoon();
-            // 1.0.3_27：聊天/计分板样式影响原版透明度组是否显示，切换后立即重建详情页。
-            if (this.menuKey == SettingsSpec.CHAT_THEME || this.menuKey == SettingsSpec.SCORE_THEME) {
+            // 样式项会决定「背景颜色」行是否显示，切换后立即重建详情页。
+            if (SettingsSpec.styleAffectsLayout(this.menuKey)) {
                this.buildGroups();
                this.detailGroup = this.detailGid >= 0 ? this.findGroup(this.detailGid) : null;
             }
@@ -2086,6 +2121,10 @@ public class ClientScreen extends Screen {
                this.syncSwitch(box.key);
                ClientConfig.save();
                ClientUi.click();
+               if (box.key == SettingsSpec.HOTBAR_ON) {
+                  this.buildGroups();
+                  this.detailGroup = this.detailGid >= 0 ? this.findGroup(this.detailGid) : null;
+               }
                if (box.key == SettingsSpec.UI_OVERRIDE) {
                   this.close();
                   return;
@@ -2123,6 +2162,14 @@ public class ClientScreen extends Screen {
             ClientUi.click();
          } else if (box.key == SettingsSpec.CUSTOM_SELF_NAME_EDIT) {
             this.client.setScreen(new NameTagSettingsScreen(this));
+            ClientUi.click();
+         } else if (box.key == SettingsSpec.HUD_LAYOUT_EDIT) {
+            this.client.setScreen(new HudLayoutScreen(this));
+            ClientUi.click();
+         } else if (box.key == SettingsSpec.COMBO_TEXT) {
+            this.client.setScreen(new ComboLabelScreen(this));
+         } else if (box.key == SettingsSpec.CPS_TEXT || box.key == SettingsSpec.FPS_TEXT) {
+            this.client.setScreen(new ComboLabelScreen(this, box.key));
             ClientUi.click();
          }
       }
@@ -2545,7 +2592,17 @@ public class ClientScreen extends Screen {
                  ? SoarAccents.get(ClientConfig.gradientPreset).name(ClientConfig.langIndex())
                  : ClientConfig.toHex(ClientConfig.themeColor).toUpperCase();
       }
-      if (key == 45 || key == SettingsSpec.CUSTOM_SELF_NAME_EDIT) {
+      if (key == SettingsSpec.COMBO_TEXT) {
+         return ClientConfig.comboText == null ? "Combo" : ClientConfig.comboText;
+      }
+      if (key == SettingsSpec.CPS_TEXT) {
+         return ClientConfig.cpsText == null ? "CPS" : ClientConfig.cpsText;
+      }
+      if (key == SettingsSpec.FPS_TEXT) {
+         return ClientConfig.fpsText == null ? "FPS" : ClientConfig.fpsText;
+      }
+      if (key == 45 || key == SettingsSpec.CUSTOM_SELF_NAME_EDIT
+            || key == SettingsSpec.HUD_LAYOUT_EDIT) {
          return tr("编辑", "Edit");
       }
       if (key == 64) {

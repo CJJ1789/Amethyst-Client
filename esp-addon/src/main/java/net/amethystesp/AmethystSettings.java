@@ -6,7 +6,7 @@ import java.lang.reflect.Method;
 import java.util.List;
 
 /**
- * 把「透视」分类接进 Amethyst Client 1.0.3 的设置界面。
+ * 把「透视」分类接进 Amethyst Client 26.12.x 的设置界面。
  *
  * <p>这一版客户端把设置拆成了两条通路：
  * <ul>
@@ -20,16 +20,16 @@ import java.util.List;
  * buildGroups 末尾往 {@code groups} 里插一个 id=216 的分类，行 key 使用 300–322 这段客户端
  * 从未占用的独立编号，文案由 label 的 HEAD 注入提供，开关/颜色由 SettingsValues 的 HEAD 注入接管。
  *
- * <p>1.0.2 时客户端 key 最大到 116；1.0.3 已扩到 177。因此本模组不再使用 130–152，
- * 避免和「现代热键栏 / HUD 面板样式 / 字体」等新设置互相触发。
+ * <p>早期 1.0.2 时客户端 key 最大到 116；当前 26.12.08 已扩到 230（分组 id 到 245）。
+ * 因此本模组不再使用 130–152，避免和「现代热键栏 / HUD 面板样式 / 字体」等新设置互相触发。
  */
 public final class AmethystSettings {
 
-    /** 客户端的分组 id 是 200–226，216 目前没有使用（{@code GROUP_NAME_*} 里是空串）。 */
+    /** 客户端的分组 id 目前用到 245，216 没有被占用（{@code GROUP_NAME_*} 里是空串）。 */
     public static final int GROUP_ID = 216;
 
     // ---- 开关 key：300–305 ----
-    // 1.0.3 起客户端自身的设置 key 已经用到 177，原先 130–152 会与
+    // 当前客户端自身的设置 key 已经用到 230，原先 130–152 会与
     // 「现代热键栏 / HUD 面板样式 / 字体」等设置撞车；改到 300 起的独立段。
     public static final int KEY_ENTITIES = 300;
     public static final int KEY_BLOCKS = 301;
@@ -178,16 +178,18 @@ public final class AmethystSettings {
             if (!resolve()) {
                 return;
             }
-            installGroupName();
             List<Object> groups = castList(groupsField.get(screen));
             if (groups == null) {
                 return;
             }
+            // 先确认 216 没被客户端/其它 addon 占用，再改写分组名；
+            // 否则未来客户端自己用了 216 时，会被我们静默改成“透视”。
             for (Object existing : groups) {
                 if (groupId(existing) == GROUP_ID) {
                     return;
                 }
             }
+            installGroupName();
             Object group = groupCtor.newInstance(GROUP_ID);
             List<Object> units = castList(groupUnitsField.get(group));
             if (units == null) {
